@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { MenuItem } from '../../shared/types';
 
-// 예상 질문과 대답 방법은 knowledge.md에 있고, 가격과 구성 같은 값은 실제 메뉴 데이터에서 만든다.
+// 캐셔로서의 말투, 예상 질문과 대답 방법은 knowledge.md에 있고, 가격과 구성 같은 값은 실제 메뉴 데이터에서 만든다.
 // 안내원이 "확인해 보겠습니다"라고 미루지 않고 바로 대답할 수 있도록 모든 AI 지침에 포함한다.
 let guide: string | null = null;
 function loadGuide(): string {

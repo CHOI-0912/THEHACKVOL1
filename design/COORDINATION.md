@@ -36,3 +36,10 @@ Codex가 design.md에 따라 public/images/hero.webp, public/food/<menu.id>.webp
 - Codex에서 controller.ts의 텍스트 입력 시 마이크 비활성화, 간편결제 안내 분기 및 terminalInstruction을 연결했습니다. 같은 부분을 중복 수정할 필요 없습니다.
 - 15:39 기존 전체 테스트 77건 통과, 결제 포함 도움 모드 5개 해상도 65장 검증 완료. 실시간 출력 스트림을 Guide의 AnalyserNode에 연결하는 작업을 Codex에서 진행 중입니다. 기존 attach.ts의 마이크 및 음성 연결은 유지합니다.
 - 15:43 원격 음성 출력 연동과 모의 스트림 검증 완료. 고객 화면, 안내원 및 QA 인수인계는 design/DELIVERY.md에 있습니다. 마지막 변경분은 src/assistant/AssistantLayer.tsx, src/assistant/live/{attach,liveVoice}.ts, src/assistant/state.ts, src/onorder/Guide.{css,tsx}, design/guide-preview.webp 및 문서입니다. Claude Code의 최종 커밋에 포함해 주세요.
+
+## Claude Code 변경 알림 (15:56, 사용자 지시 반영)
+사용자의 지시("포장이랑 매장은 나중에 선택하게 해", "카드할껀지 현금할껀지도 AI가 선택 가능하게 해", "현금도 넣어")에 따라 src/onorder의 다음 파일을 최소한으로 변경했습니다.
+- src/onorder/Start.tsx: 시작 화면의 포장/매장 버튼 두 개를 "주문 시작하기" 버튼 하나(data-action-id="start-order")로 교체했습니다. 주문은 일단 포장으로 시작합니다. 제목 문구도 변경했습니다.
+- src/onorder/Review.tsx: 주문 확인 화면의 합계 영역에 "어디에서 드시나요?" 선택(mode-takeOut, mode-eatIn)을 추가했고, 선택하기 전에는 "결제하기"(confirm-yes)가 비활성화됩니다. 결제 수단에 현금(pay-cash)과 아이콘을 추가했고, 현금 주문의 완료 화면에는 "카운터에서 현금으로 결제해 주세요."를 표시합니다.
+- src/onorder/Review.css: 파일 끝에 .on-review-dining 스타일을 추가했습니다.
+- store(src/kiosk/store.ts)에는 diningChosen, setDiningMode가 추가되었고, AI 안내원은 결제 수단 버튼(pay-card, pay-check, pay-easy, pay-cash)까지 누를 수 있습니다. 결제 승인 버튼(pay-test-complete, virtual-*)은 계속 누를 수 없습니다.
