@@ -81,6 +81,26 @@ function createController() {
     }
   }
 
+  // 안내원이 방금 말한 문장과 두 글자 단위로 절반 이상 겹치면, 스피커 소리가 마이크로 들어온 것으로 본다.
+  function isEcho(text: string): boolean {
+    const heard = norm(text);
+    const said = norm(ui.get().bubble) + norm(ui.get().aiLog[ui.get().aiLog.length - 1] ?? '');
+    if (heard.length < 2) return true;
+    let hit = 0;
+    for (let i = 0; i < heard.length - 1; i++) if (said.includes(heard.slice(i, i + 2))) hit++;
+    return hit / (heard.length - 1) >= 0.5;
+  }
+
+  // 시작 화면에서 사용자가 응답하면, 안내원이 주문 시작 버튼을 먼저 누른다.
+  let starting: Promise<unknown> | null = null;
+  async function ensureStarted() {
+    if (useKiosk.getState().screen !== 'start') return;
+    starting ??= port.press('start-order', new AbortController().signal).catch(() => undefined).finally(() => {
+      starting = null;
+    });
+    await starting;
+  }
+
   async function submit(text: string, opts: { silent?: boolean } = {}) {
     const utterance = text.trim();
     if (!utterance) return;
@@ -93,6 +113,7 @@ function createController() {
     }
     ui.set({ charState: 'THINKING', listening: false, lastError: null });
     try {
+      await ensureStarted();
       if (ui.get().engine === 'demo') await demo.handle(utterance);
       else {
         try {
@@ -115,8 +136,8 @@ function createController() {
       if (!ui.get().speaking) ui.set({ listening: true, charState: 'LISTENING' });
     },
     onInterim(text) {
-      // 안내원 자신의 음성이 마이크로 들어온 것이면 무시한다.
-      if (ui.get().speaking && norm(ui.get().bubble).includes(norm(text))) return;
+      // 안내원 자신의 음성이 마이크로 들어온 것이면 무시한다. 음성 인식 결과는 원문과 조금씩 다르므로 비슷한 정도로 판단한다.
+      if (ui.get().speaking && isEcho(text)) return;
       if (ui.get().speaking || ui.get().busy) {
         stopSpeaking(); // 사용자 끼어들기: 발화와 대기 중인 조작을 즉시 중단한다.
         if (interruptAll()) logEvent('ai_interrupted', { by: 'voice' });
@@ -126,6 +147,7 @@ function createController() {
     onFinal(text) {
       const last = ui.get().aiLog[ui.get().aiLog.length - 1] ?? '';
       if (norm(last).includes(norm(text)) || norm(ui.get().bubble).includes(norm(text))) return;
+      if (ui.get().speaking && isEcho(text)) return;
       void submit(text);
     },
   });
@@ -181,12 +203,11 @@ function createController() {
       setTimeout(() => {
         if (useKiosk.getState().screen !== 'confirm' || ui.get().mode !== 'active') return;
         ui.set({ charState: 'CONFIRMING' });
-        speak('주문하신 내용이 맞으세요?');
+        speak(useKiosk.getState().diningChosen ? '주문하신 내용이 맞으세요?' : '포장하시나요, 매장에서 드시나요?');
       }, 350);
     } else if (screen === 'payMethod') {
-      stopSpeaking(true);
       ui.set({ charState: 'IDLE', actionId: null, targetSelector: null });
-      speak('결제 방법을 직접 선택해 주세요.');
+      speak('어떤 방법으로 결제하시겠어요?');
     } else if (screen === 'payment') {
       const { settings, payMethod, paymentStatus } = useKiosk.getState();
       if (payMethod === 'easy') {
@@ -201,7 +222,8 @@ function createController() {
         if (useKiosk.getState().screen !== 'done' || ui.get().mode !== 'active') return;
         const n = useKiosk.getState().orderNumber;
         ui.set({ charState: 'SUCCESS', actionId: null, targetSelector: null });
-        speak(n ? `주문이 완료되었습니다. 주문번호는 ${n}번입니다.` : '주문이 완료되었습니다.');
+        const cash = useKiosk.getState().payMethod === 'cash';
+        speak((n ? `주문이 접수되었습니다. 주문번호는 ${n}번입니다.` : '주문이 접수되었습니다.') + (cash ? ' 카운터에서 현금으로 결제해 주세요.' : ''));
       }, 300);
     } else if (ui.get().targetSelector) ui.set({ targetSelector: null });
   }
@@ -216,7 +238,9 @@ function createController() {
     else if (screen === 'side' && names.length === 2) speak(`사이드를 고르고 계시네요. ${names[0]}와 ${names[1]} 중 어떤 게 좋으세요?`);
     else if (screen === 'set') speak('세트와 단품 중 어떤 걸로 하시겠어요?');
     else if (screen === 'menu') speak('고기 버거와 치킨 버거 중 어떤 게 좋으세요?');
-    else if (screen === 'start') speak('매장에서 드시나요, 포장하시나요?');
+    else if (screen === 'start') speak('주문 시작하기 버튼을 누르시거나, 드시고 싶은 메뉴를 말씀해 주세요.');
+    else if (screen === 'confirm') speak('포장하시나요, 매장에서 드시나요?');
+    else if (screen === 'payMethod') speak('신용카드, 체크카드, 간편결제, 현금 중에서 어떤 방법으로 결제하시겠어요?');
   }
 
   function start(): () => void {
@@ -301,7 +325,11 @@ function createController() {
     // Terra(JSON 조종) 경로의 진입 함수. 텍스트 입력과 음성 전사 결과를 모두 이 함수로 전달한다.
     submitUtterance: submit,
     // 외부 음성 module(GPT-Live 등)이 tool을 실행할 때 사용한다. interrupt()가 호출되면 진행 중인 호출은 cancelled로 끝난다.
-    runTool: (name: string, args: unknown): Promise<ToolResult> => tools.run(name, args, externalCtl.signal),
+    runTool: async (name: string, args: unknown): Promise<ToolResult> => {
+      await ensureStarted();
+      return tools.run(name, args, externalCtl.signal);
+    },
+    ensureStarted,
     interrupt: (by = 'external') => {
       stopSpeaking();
       const was = interruptAll();

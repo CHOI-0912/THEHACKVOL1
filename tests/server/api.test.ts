@@ -153,13 +153,48 @@ describe('온오더 서버 (데모 저장소)', () => {
     expect(result.json.subscription.planId).toBe('free');
   });
 
-  it('AI의 조작 계획에서 화면에 없는 버튼과 결제 버튼을 제거한다', () => {
+  it('AI의 조작 계획에서 화면에 없는 버튼과 결제 승인 버튼을 제거하고, 결제 수단 선택 버튼은 허용한다', () => {
     const plan = sanitizePlan(
-      { say: '네', actions: [{ press: 'item-a' }, { press: 'pay-card' }, { press: 'virtual-approve' }, { press: 'item-zzz' }], continue: true },
-      ['item-a', 'pay-card', 'virtual-approve'],
+      { say: '네', actions: [{ press: 'item-a' }, { press: 'pay-card' }, { press: 'pay-test-complete' }, { press: 'virtual-approve' }, { press: 'virtual-retry' }, { press: 'item-zzz' }], continue: true },
+      ['item-a', 'pay-card', 'pay-test-complete', 'virtual-approve', 'virtual-retry'],
     );
-    expect(plan.actions).toEqual([{ press: 'item-a' }]);
-    expect(sanitizePlan({ say: '네', actions: [{ press: 'pay-card' }], continue: true }, ['pay-card'])).toMatchObject({ actions: [], continue: false });
+    expect(plan.actions).toEqual([{ press: 'item-a' }, { press: 'pay-card' }]);
+    // 결제 수단을 고르는 버튼(현금 포함)은 화면에 있을 때에만 누를 수 있다
+    expect(sanitizePlan({ say: '네', actions: [{ press: 'pay-cash' }, { press: 'mode-eatIn' }], continue: false }, ['pay-cash', 'mode-eatIn']).actions).toEqual([{ press: 'pay-cash' }, { press: 'mode-eatIn' }]);
+    expect(sanitizePlan({ say: '네', actions: [{ press: 'pay-card' }], continue: true }, ['item-a'])).toMatchObject({ actions: [], continue: false });
+    // 결제를 승인하는 버튼만 남으면 누를 버튼이 없으므로 반복을 멈춘다
+    expect(sanitizePlan({ say: '네', actions: [{ press: 'pay-test-complete' }], continue: true }, ['pay-test-complete'])).toMatchObject({ actions: [], continue: false });
+  });
+
+  it('선택한 포장 또는 매장 식사가 주문에 반영된다', async () => {
+    const item = menu.find((m) => !m.soldOut && !m.setAvailable)!;
+    const cart = [{ lineId: 'd', itemId: item.id, isSet: false, optionIds: [], quantity: 1 }];
+    for (const diningMode of ['takeOut', 'eatIn']) {
+      const created = await ctx.call(`/stores/${DEMO_STORE_ID}/orders`, { body: { sessionId: `dine-${diningMode}`, diningMode, cart, aiUsed: false, durationSec: 10 } });
+      expect(created.status).toBe(201);
+      expect(created.json.diningMode).toBe(diningMode);
+      const listed = (await ctx.call(`/stores/${DEMO_STORE_ID}/orders`, { token: ownerToken })).json;
+      const orders = Array.isArray(listed) ? listed : listed.orders;
+      expect(orders.find((o: any) => o.id === created.json.id).diningMode).toBe(diningMode);
+    }
+  });
+
+  it('현금 주문은 주문번호가 발급되지만 결제가 승인된 것으로 기록되지 않는다', async () => {
+    const item = menu.find((m) => !m.soldOut && !m.setAvailable)!;
+    const cart = [{ lineId: 'c', itemId: item.id, isSet: false, optionIds: [], quantity: 1 }];
+    const created = await ctx.call(`/stores/${DEMO_STORE_ID}/orders`, { body: { sessionId: 'cash-1', diningMode: 'takeOut', cart, aiUsed: true, durationSec: 20 } });
+    const path = `/stores/${DEMO_STORE_ID}/orders/${created.json.id}/payment`;
+    const cash = await ctx.call(path, { body: { payMethod: 'cash', result: 'pending' } });
+    expect(cash.status).toBe(200);
+    expect(cash.json.orderNumber).toBeGreaterThan(0);
+    expect(cash.json).toMatchObject({ payMethod: 'cash', paymentStatus: 'pending', status: 'pending_payment' });
+    // 키오스크는 현금 결제를 승인할 수 없다
+    expect((await ctx.call(path, { body: { payMethod: 'cash', result: 'approved' } })).status).toBe(400);
+    // 카드 결제에는 pending 결과를 사용할 수 없다
+    expect((await ctx.call(path, { body: { payMethod: 'card', result: 'pending' } })).status).toBe(400);
+    const listed = (await ctx.call(`/stores/${DEMO_STORE_ID}/orders`, { token: ownerToken })).json;
+    const orders = Array.isArray(listed) ? listed : listed.orders;
+    expect(orders.find((o: any) => o.id === created.json.id)).toMatchObject({ payMethod: 'cash', paymentStatus: 'pending' });
   });
 });
 

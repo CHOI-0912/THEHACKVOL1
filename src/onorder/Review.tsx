@@ -18,13 +18,20 @@ const methods = [
   ['card', '신용카드'],
   ['check', '체크카드'],
   ['easy', '간편결제'],
+  ['cash', '현금 (카운터에서 결제)'],
 ] as const;
 const won = (amount: number) => amount.toLocaleString('ko-KR') + '원';
 
 function PaymentIcon({ method }: { method: PayMethod }) {
   return (
     <svg viewBox="0 0 112 100" aria-hidden="true" stroke="#202020" strokeWidth="4" strokeLinejoin="round">
-      {method === 'easy' ? (
+      {method === 'cash' ? (
+        <>
+          <rect x="7" y="24" width="98" height="52" rx="6" fill="#ffc928" />
+          <circle cx="56" cy="50" r="15" fill="white" />
+          <path d="M20 36v28m72-28v28" strokeLinecap="round" />
+        </>
+      ) : method === 'easy' ? (
         <>
           <rect x="24" y="5" width="53" height="90" rx="9" fill="white" />
           <path d="M42 14h17M45 86h11" strokeLinecap="round" />
@@ -60,6 +67,8 @@ export default function Review({ large, onCancel, onBack, onConfirm, onPay, onHo
   const menu = useKiosk(s => s.menu);
   const orderNumber = useKiosk(s => s.orderNumber);
   const payMethod = useKiosk(s => s.payMethod);
+  const diningMode = useKiosk(s => s.diningMode);
+  const diningChosen = useKiosk(s => s.diningChosen);
   const edit = screen === 'cart';
   const paying = screen === 'payMethod';
   const count = cart.reduce((sum, line) => sum + line.quantity, 0);
@@ -70,12 +79,12 @@ export default function Review({ large, onCancel, onBack, onConfirm, onPay, onHo
       <section className="on-review on-receipt" data-large={large} aria-live="polite">
         <div className="on-receipt-content">
           <Check aria-hidden="true" strokeWidth={3} />
-          <h1>주문이 완료되었습니다</h1>
+          <h1>{payMethod === 'cash' ? '주문이 접수되었습니다' : '주문이 완료되었습니다'}</h1>
           <div className="on-receipt-number" data-guide-avoid>
             주문번호
             <strong>{orderNumber ?? '—'}</strong>
           </div>
-          {payMethod && payMethod !== 'easy' && <b>카드를 꼭 챙겨 주세요.</b>}
+          {payMethod === 'cash' ? <b>카운터에서 현금으로 결제해 주세요.</b> : payMethod && payMethod !== 'easy' && <b>카드를 꼭 챙겨 주세요.</b>}
           <p>번호가 뜨면 음식을 받아 주세요.</p>
         </div>
         <button className="on-review-primary" data-action-id="done-home" onClick={onHome}>처음으로</button>
@@ -144,6 +153,17 @@ export default function Review({ large, onCancel, onBack, onConfirm, onPay, onHo
         </ul>
       )}
       <div className="on-review-total" aria-live="polite" data-guide-avoid>
+        {!edit && !paying && (
+          <div className="on-review-dining" role="group" aria-label="포장 또는 매장 식사 선택">
+            <b>어디에서 드시나요?</b>
+            {([['takeOut', '포장하기'], ['eatIn', '매장에서 먹기']] as const).map(([mode, label]) => (
+              <button key={mode} data-action-id={'mode-' + mode} aria-pressed={diningChosen && diningMode === mode}
+                onClick={() => useKiosk.getState().setDiningMode(mode)}>
+                {diningChosen && diningMode === mode && <Check aria-hidden="true" />}{label}
+              </button>
+            ))}
+          </div>
+        )}
         <span>총 {count}개</span>
         <b>결제 금액</b>
         <strong>{available ? won(cartTotal(cart, menu)) : '메뉴 확인 필요'}</strong>
@@ -157,7 +177,7 @@ export default function Review({ large, onCancel, onBack, onConfirm, onPay, onHo
         )}
         {!paying && (
           <button className="on-review-primary" data-action-id={edit ? 'order-button' : 'confirm-yes'}
-            disabled={!count || !available} onClick={edit ? () => useKiosk.getState().requestConfirmation() : onConfirm}>
+            disabled={!count || !available || (!edit && !diningChosen)} onClick={edit ? () => useKiosk.getState().requestConfirmation() : onConfirm}>
             {edit ? '주문하기' : '결제하기'}
           </button>
         )}

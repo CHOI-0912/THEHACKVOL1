@@ -1,6 +1,7 @@
 // 안내원 AI의 조작 계획. 모델이 누를 버튼(data-action-id)을 JSON으로 출력하고, 서버가 검증한 뒤에 키오스크에 전달한다.
 import type { KioskSnapshot, MenuItem } from '../../shared/types';
 import { buildSystemPrompt } from './systemPrompt';
+import { buildKnowledge } from './knowledge';
 
 export interface PlanRequest {
   sessionId?: string;
@@ -35,13 +36,17 @@ const PLAN_SCHEMA = {
   },
 } as const;
 
-// 모델의 출력을 검증한다. 현재 화면에 없는 버튼과 결제 버튼은 제거한다(AI에게는 결제 승인 권한이 없다).
+// AI는 결제 수단을 고르는 버튼까지만 누를 수 있다. 결제를 승인하는 버튼(pay-test-complete, virtual-*)은 누를 수 없다.
+export const isBlockedAction = (id: string) =>
+  id.startsWith('virtual-') || (id.startsWith('pay-') && !/^pay-(card|check|easy|cash)$/.test(id));
+
+// 모델의 출력을 검증한다. 현재 화면에 없는 버튼과 결제 승인 버튼은 제거한다(AI에게는 결제 승인 권한이 없다).
 export function sanitizePlan(raw: unknown, availableActions: string[]): Omit<PlanResponse, 'model'> {
   const plan = (raw ?? {}) as { say?: unknown; actions?: unknown; continue?: unknown };
   const allowed = new Set(availableActions);
   const actions = (Array.isArray(plan.actions) ? plan.actions : [])
     .map((a) => (a && typeof a === 'object' ? String((a as { press?: unknown }).press ?? '') : ''))
-    .filter((id) => allowed.has(id) && !id.startsWith('pay-') && !id.startsWith('virtual-'))
+    .filter((id) => allowed.has(id) && !isBlockedAction(id))
     .slice(0, 10)
     .map((press) => ({ press }));
   return {
@@ -68,7 +73,7 @@ export async function requestPlan(
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model,
-      instructions: buildSystemPrompt(storeName, menu),
+      instructions: `${buildSystemPrompt(storeName, menu)}\n\n${buildKnowledge(menu)}\n\n위의 매장 지식에 있는 질문에는 "확인해 보겠습니다"라고 미루지 말고, say에 바로 대답하세요. 질문에 대답만 하는 경우에는 버튼을 누르지 않아도 됩니다.`,
       input: [
         ...history,
         {

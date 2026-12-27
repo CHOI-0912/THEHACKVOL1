@@ -68,15 +68,12 @@ export default function Start({ onEatIn, onTakeOut, large = false }: StartProps)
         <img src="/images/hero.webp" fetchPriority="high" alt="더블 치즈버거와 감자튀김, 콜라 한 세트" draggable={false} />
       </div>
       <div className="on-start-order">
-        <h1 id="on-start-title">어디에서 드실 건가요?</h1>
+        <h1 id="on-start-title">아래 버튼을 눌러 주문을 시작하세요</h1>
         <div className="on-start-choices">
-          <button type="button" data-action-id="mode-eatIn" onClick={onEatIn}>
-            <DiningIllustration takeaway={false} />
-            매장에서 먹기
-          </button>
-          <button type="button" data-action-id="mode-takeOut" onClick={onTakeOut}>
+          {/* 포장과 매장 식사는 결제 전의 주문 확인 화면에서 선택한다. 주문은 일단 포장으로 시작한다. */}
+          <button type="button" data-action-id="start-order" style={{ gridColumn: '1 / -1' }} onClick={onTakeOut}>
             <DiningIllustration takeaway />
-            포장하기
+            주문 시작하기
           </button>
         </div>
       </div>

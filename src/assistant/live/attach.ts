@@ -56,7 +56,8 @@ export function attachLiveVoice(): () => void {
     } else {
       if (assistantSegment.trim()) ui.push('aiLog', assistantSegment.trim());
       assistantSegment = '';
-      ui.set({ speaking: false, mouthLevel: 0, ...(ui.get().charState === 'SPEAKING' ? { charState: 'IDLE' as const } : {}) });
+      // 안내원의 말이 끝나는 즉시 '듣는 중' 표시를 띄워서, 지금 말해도 된다는 것을 알린다.
+      ui.set({ speaking: false, mouthLevel: 0, ...(!ui.get().busy ? { listening: true, charState: 'LISTENING' as const } : ui.get().charState === 'SPEAKING' ? { charState: 'IDLE' as const } : {}) });
     }
   };
 
@@ -102,6 +103,7 @@ export function attachLiveVoice(): () => void {
       },
       onUserInterrupt: (text) => logEvent('ai_interrupted', { by: 'voice', text: text.slice(0, 40) }),
       onUserTranscript: (text) => {
+        if (text.trim()) void assistant.ensureStarted(); // 시작 화면에서 사용자가 응답하면 주문 시작 버튼을 먼저 누른다
         userSegment = text;
         if (!ui.get().busy) ui.set({ listening: true, charState: 'LISTENING' });
         clearTimeout(userSegmentTimer);
@@ -137,7 +139,16 @@ export function attachLiveVoice(): () => void {
           // 실시간 음성이 연결되었으므로 브라우저 음성 인식과 speechSynthesis를 대신한다
           assistant.stopBrowserMic();
           stopSpeaking();
-          setSpeechOverride((text) => voice.instruct(`다음 문장을 고객에게 그대로 말하세요: "${text}"`));
+          setSpeechOverride((text) => {
+            // 지시를 전달하면 진행 중인 발화가 끊길 수 있으므로, 안내원이 말하는 동안에는 끝날 때까지 기다린다. (최대 8초)
+            const started = Date.now();
+            const send = () => {
+              if (live !== voice) return;
+              if (liveSpeaking && Date.now() - started < 8000) return void setTimeout(send, 300);
+              voice.instruct(`다음 문장을 고객에게 그대로 말하세요: "${text}"`);
+            };
+            send();
+          });
           status(`GPT-Live 연결됨 (${models})`);
           ui.set({ apiStatus: '연결됨 (실시간 음성)', lastError: null });
           logEvent('voice_started', { input: 'gpt_live' });

@@ -6,11 +6,24 @@ let clearTimer: ReturnType<typeof setTimeout> | undefined;
 let mouthTimer: ReturnType<typeof setInterval> | undefined;
 let token = 0;
 
+// 재생 중에 들어온 대사는 이전 대사를 끊지 않고 이어서 재생한다. 명시적인 중단(stopSpeaking)이 있을 때에만 비운다.
+let active = false;
+let queue: { text: string; rate: number }[] = [];
+
 function endSpeaking(my: number, keepMs = 3500) {
   if (my !== token) return;
+  active = false;
+  const next = queue.shift();
+  if (next) {
+    clearInterval(mouthTimer);
+    startSpeak(next.text, next.rate);
+    return;
+  }
   clearInterval(mouthTimer);
   ui.set({ speaking: false, mouthLevel: 0 });
-  if (ui.get().charState === 'SPEAKING') ui.set({ charState: 'IDLE' });
+  // 도움 모드에서는 안내원의 말이 끝나는 즉시 '듣는 중' 표시를 띄워서, 지금 말해도 된다는 것을 알린다.
+  if (ui.get().mode === 'active' && !ui.get().busy) ui.set({ listening: true, charState: 'LISTENING' });
+  else if (ui.get().charState === 'SPEAKING') ui.set({ charState: 'IDLE' });
   clearTimeout(clearTimer);
   clearTimer = setTimeout(() => {
     if (my === token) ui.set({ bubble: '' });
@@ -40,6 +53,8 @@ function stopAudio() {
 
 export function stopSpeaking(clearBubble = false) {
   token++;
+  active = false;
+  queue = [];
   clearInterval(mouthTimer);
   clearTimeout(clearTimer);
   stopAudio();
@@ -134,11 +149,21 @@ export function speak(text: string, opts: { rate?: number; log?: boolean } = {})
     speechOverride(text);
     return;
   }
-  stopSpeaking();
-  const my = ++token;
   if (opts.log !== false) ui.push('aiLog', text);
-  ui.set({ bubble: text }); // 말풍선은 즉시 표시하고, 입 모양은 음성 재생이 시작될 때 움직인다.
   const rate = opts.rate ?? 1;
+  if (active) {
+    if (queue[queue.length - 1]?.text !== text) queue.push({ text, rate });
+    queue = queue.slice(-2); // 밀린 대사가 계속 쌓이지 않도록 최근 2개만 유지한다.
+    return;
+  }
+  startSpeak(text, rate);
+}
+
+function startSpeak(text: string, rate: number) {
+  const my = ++token;
+  active = true;
+  clearTimeout(clearTimer);
+  ui.set({ bubble: text }); // 말풍선은 즉시 표시하고, 입 모양은 음성 재생이 시작될 때 움직인다.
   void speakWithTts(text, my, rate).then((played) => {
     if (!played && my === token) speakWithBrowser(text, my, rate);
   });

@@ -157,3 +157,10 @@
 }
 .on-receipt-content p { margin-top: 1.25cqw; }
 .on-receipt .on-review-primary { font-size: 1.2em; }
+
+/* 포장 또는 매장 식사 선택 (주문 확인 화면) */
+.on-review-dining { display: flex; align-items: center; gap: 2cqw; flex: 1 0 100%; }
+.on-review-dining b { margin-left: 0; margin-right: auto; }
+.on-review-dining button { flex: 0 1 30cqw; gap: 1cqw; padding: 2.4cqw 2cqw; border-color: #d92323; border-width: max(2px, .33cqw); }
+.on-review-dining button[aria-pressed="true"] { background: #d92323; color: #fff; }
+.on-review-dining svg { width: 1.1em; height: 1.1em; }

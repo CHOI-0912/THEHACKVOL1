@@ -22,7 +22,16 @@ export class AssistanceManager {
   private quietUntil = 0;
   private started = false;
 
-  constructor(private settings: () => AssistanceSettings) {}
+  // debug panel이 마지막 입력 이후의 경과 시간을 표시할 때 사용한다.
+  static current: AssistanceManager | null = null;
+
+  constructor(private settings: () => AssistanceSettings) {
+    AssistanceManager.current = this;
+  }
+
+  idleSeconds(now: number): number {
+    return Math.max(0, Math.floor((now - this.lastInputAt) / 1000));
+  }
 
   reset(now: number) {
     this.lastInputAt = now;
@@ -58,7 +67,6 @@ export class AssistanceManager {
   check(screen: Screen, now: number): StallReason | null {
     const s = this.settings();
     if (now < this.quietUntil || NO_OFFER.includes(screen)) return null;
-    if (screen === 'start' && !this.started) return null; // 아직 아무도 사용하지 않는 대기 화면
     this.failedTaps = this.failedTaps.filter((t) => now - t <= 10_000);
     if (this.failedTaps.length >= s.repeatTapThreshold) return 'repeat_fail';
     const recent = this.visits.filter((v) => now - v.at <= 30_000);

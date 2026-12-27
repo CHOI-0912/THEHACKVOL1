@@ -78,7 +78,8 @@ export async function addLine(port: KioskPort, t: LineTarget, signal: AbortSigna
     } else {
       switch (v.screen) {
         case 'start':
-          return { success: false, needInfo: 'dining_mode' };
+          r = await port.press('start-order', signal); // 주문은 일단 포장으로 시작하고, 포장 여부는 결제 전에 선택한다
+          break;
         case 'menu':
           if (draft) r = await pressAny(port, ['add-to-cart', 'options-done'], signal);
           else if (port.has(`item-${item.id}`)) r = await port.press(`item-${item.id}`, signal);

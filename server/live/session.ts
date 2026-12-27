@@ -3,6 +3,7 @@
 // 요청 형식은 실제 API 호출로 확인했다(201 응답, 2026-12-27).
 import type { MenuItem } from '../../shared/types';
 import { buildBackendInstructions, buildGreetingInput, buildLiveInstructions } from './prompts';
+import { buildKnowledge } from '../ai/knowledge';
 
 export const LIVE_SESSIONS_URL = 'https://api.openai.com/v1/live/sessions';
 // 지정한 delegation 모델이 거부될 때 사용하는, 공식 문서의 권장 모델
@@ -59,14 +60,14 @@ export function buildSessionConfig(req: LiveSessionRequest, delegationModel: str
   const context = typeof req.body.context === 'string' ? req.body.context.slice(0, 1500) : undefined;
   const session: Record<string, unknown> = {
     model: req.liveModel,
-    instructions: buildLiveInstructions(req.storeName) + extra,
+    instructions: `${buildLiveInstructions(req.storeName)}\n\n${buildKnowledge(req.menu)}${extra}`,
     audio: { output: { voice: req.voice } },
     speech_eagerness: 'low',
     delegation: {
       type: 'responses',
       responses: {
         model: delegationModel,
-        instructions: buildBackendInstructions(req.storeName, req.menu),
+        instructions: `${buildBackendInstructions(req.storeName, req.menu)}\n\n${buildKnowledge(req.menu)}`,
         tools: sanitizeTools(req.body.tools, req.allowedTools),
         tool_choice: 'auto',
         parallel_tool_calls: false,

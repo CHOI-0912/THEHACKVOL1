@@ -5,6 +5,7 @@ import { useKiosk } from '@/kiosk/store';
 import { currentSnapshot } from './domPort';
 import { currentVoiceMethod } from './speech';
 import { useAssistant } from './state';
+import { AssistanceManager } from './assistanceManager';
 
 const box: React.CSSProperties = {
   position: 'fixed', left: 8, top: 8, bottom: 8, width: 360, zIndex: 9999, overflow: 'auto', background: 'rgba(17,24,39,0.94)', color: '#e5e7eb',
@@ -46,6 +47,7 @@ export function DebugPanel() {
       <Row k="마이크 입력" v={`${a.micStatus}${a.listening ? ' / 발화 감지' : ''}`} />
       <Row k="음성 출력 방식" v={currentVoiceMethod()} />
       <Row k="현재 화면" v={`${screen} (revision ${revision})`} />
+      <Row k="마지막 입력 이후" v={`${AssistanceManager.current?.idleSeconds(Date.now()) ?? 0}초 (도움 제안 기준 ${useKiosk.getState().settings?.idleHelpSeconds ?? 15}초)`} />
       <Row k="캐릭터 상태" v={`${a.charState}${a.actionId ? ` → ${a.actionId}` : ''}${a.speaking ? ' / 말하는 중' : ''}`} />
       <Row k="Action Queue" v={a.queue.length ? a.queue.join(', ') : '(비어 있음)'} />
       <Row k="계획 응답 지연" v={lastPlan ? `${lastPlan.ms}ms${lastPlan.discarded ? ' (오래된 응답이라 폐기)' : ''}` : '-'} />

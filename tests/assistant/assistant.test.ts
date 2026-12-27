@@ -7,6 +7,7 @@ import { recommendItems } from '../../src/assistant/menuSearch';
 import { addLine } from '../../src/assistant/orderDriver';
 import { PlanAgent, type PlanResponse } from '../../src/assistant/planAgent';
 import { ToolRuntime } from '../../src/assistant/tools';
+import { isForbiddenAction } from '../../src/assistant/domPort';
 import { FakeKiosk, MENU } from './fakeKiosk';
 
 function setup(delay = 0) {
@@ -79,15 +80,58 @@ describe('중복 주문 방지와 유효성 검증', () => {
     expect(kiosk.cart).toHaveLength(0);
   });
 
-  it('결제 수단 버튼은 AI가 누를 수 없다', async () => {
+  it('포장 또는 매장 식사를 선택하기 전에는 주문을 확정할 수 없고, 선택한 값이 반영된다', async () => {
     const { kiosk, tools } = setup();
     await tools.run('add_to_cart', { itemId: 'nuggets', isSet: null, sideId: null, drinkId: null, optionIds: [], quantity: 1, requestId: 'n' }, live());
     await tools.run('request_confirmation', {}, live());
+    expect(kiosk.diningMode).toBe('takeOut'); // 주문은 일단 포장으로 시작한다
+    const early = await tools.run('navigate', { target: 'confirm_yes' }, live());
+    expect(early.success).toBe(false);
+    expect(kiosk.screen).toBe('confirm');
+    const dine = await tools.run('navigate', { target: 'eat_in' }, live());
+    expect(dine.success).toBe(true);
+    expect(kiosk.diningMode).toBe('eatIn');
+    expect((await tools.run('navigate', { target: 'confirm_yes' }, live())).success).toBe(true);
+    expect(kiosk.screen).toBe('payMethod');
+  });
+
+  it('AI가 결제 수단은 선택할 수 있지만, 결제 승인 버튼은 누를 수 없다', async () => {
+    const { kiosk, tools } = setup();
+    await tools.run('add_to_cart', { itemId: 'nuggets', isSet: null, sideId: null, drinkId: null, optionIds: [], quantity: 1, requestId: 'n' }, live());
+    // 주문 확인 전에는 결제 수단을 선택할 수 없다
+    expect((await tools.run('navigate', { target: 'pay:card' }, live())).success).toBe(false);
+    await tools.run('request_confirmation', {}, live());
+    await tools.run('navigate', { target: 'take_out' }, live());
     await tools.run('navigate', { target: 'confirm_yes' }, live());
     expect(kiosk.screen).toBe('payMethod');
-    const pay = await tools.run('navigate', { target: 'pay-card' }, live());
-    expect(pay.success).toBe(false);
-    expect(kiosk.screen).toBe('payMethod');
+    // 등록되지 않은 결제 수단과 버튼 ID를 직접 지정하는 요청은 거부한다
+    expect((await tools.run('navigate', { target: 'pay:coupon' }, live())).success).toBe(false);
+    expect((await tools.run('navigate', { target: 'pay-test-complete' }, live())).success).toBe(false);
+    const pay = await tools.run('navigate', { target: 'pay:card' }, live());
+    expect(pay.success).toBe(true);
+    expect(kiosk.payMethod).toBe('card');
+    expect(kiosk.screen).toBe('payment');
+    // 결제 화면에서는 어떤 도구로도 결제를 승인할 수 없다
+    for (const target of ['pay:card', 'pay-test-complete', 'virtual-approve', 'confirm_yes']) {
+      expect((await tools.run('navigate', { target }, live())).success).toBe(false);
+    }
+    expect(kiosk.paid).toBe(false);
+    expect(isForbiddenAction('pay-test-complete')).toBe(true);
+    expect(isForbiddenAction('virtual-approve')).toBe(true);
+    expect(isForbiddenAction('pay-card')).toBe(false);
+    expect(isForbiddenAction('pay-cash')).toBe(false);
+  });
+
+  it('현금을 선택하면 결제 없이 주문번호 화면으로 이동한다', async () => {
+    const { kiosk, tools } = setup();
+    await tools.run('add_to_cart', { itemId: 'nuggets', isSet: null, sideId: null, drinkId: null, optionIds: [], quantity: 1, requestId: 'n' }, live());
+    await tools.run('request_confirmation', {}, live());
+    await tools.run('navigate', { target: 'take_out' }, live());
+    await tools.run('navigate', { target: 'confirm_yes' }, live());
+    expect((await tools.run('navigate', { target: 'pay:cash' }, live())).success).toBe(true);
+    expect(kiosk.payMethod).toBe('cash');
+    expect(kiosk.screen).toBe('done');
+    expect(kiosk.paid).toBe(false);
   });
 });
 
@@ -179,10 +223,10 @@ describe('끼어들기와 작업 취소', () => {
 });
 
 describe('AI 모델의 JSON 버튼 계획 경로', () => {
-  it('계획의 버튼을 순서대로 누르고, 결제 버튼은 건너뛴다', async () => {
+  it('계획의 버튼을 순서대로 누르고, 결제 승인 버튼은 건너뛴다', async () => {
     const kiosk = new FakeKiosk();
     const plans: PlanResponse[] = [
-      { say: '네, 치킨너겟 담아 드릴게요.', actions: [{ press: 'category-chicken' }, { press: 'item-nuggets' }, { press: 'pay-card' }], continue: true, model: 'test-model' },
+      { say: '네, 치킨너겟 담아 드릴게요.', actions: [{ press: 'category-chicken' }, { press: 'item-nuggets' }, { press: 'pay-test-complete' }, { press: 'virtual-approve' }], continue: true, model: 'test-model' },
       { say: '담았어요.', actions: [], continue: false, model: 'test-model' },
     ];
     const said: string[] = [];
@@ -191,6 +235,23 @@ describe('AI 모델의 JSON 버튼 계획 경로', () => {
     expect(kiosk.pressed).toEqual(['category-chicken', 'item-nuggets']);
     expect(kiosk.cart.map((l) => l.itemId)).toEqual(['nuggets']);
     expect(said).toEqual(['네, 치킨너겟 담아 드릴게요.', '담았어요.']);
+  });
+
+  it('계획 경로에서 포장 선택과 결제 수단 선택은 누르고, 결제 승인 버튼은 누르지 않는다', async () => {
+    const kiosk = new FakeKiosk();
+    kiosk.touch('category-chicken');
+    kiosk.touch('item-nuggets');
+    kiosk.touch('order-button');
+    const plans: PlanResponse[] = [
+      { say: '포장으로 할게요.', actions: [{ press: 'mode-takeOut' }, { press: 'confirm-yes' }], continue: true, model: 'test-model' },
+      { say: '카드로 결제할게요.', actions: [{ press: 'pay-card' }], continue: true, model: 'test-model' },
+      { say: '카드를 넣어 주세요.', actions: [{ press: 'pay-test-complete' }], continue: false, model: 'test-model' },
+    ];
+    const agent = new PlanAgent(kiosk, { say: () => {} }, async () => plans.shift()!);
+    await agent.handle('포장이고 카드로 결제할게요. 주문 맞아요.');
+    expect(kiosk.pressed).toEqual(['mode-takeOut', 'confirm-yes', 'pay-card']);
+    expect(kiosk.screen).toBe('payment');
+    expect(kiosk.paid).toBe(false);
   });
 
   it('응답을 기다리는 동안 화면이 바뀌면 오래된 계획을 폐기한다', async () => {
@@ -248,11 +309,13 @@ describe('능동적 도움 제안', () => {
     expect(r.check('menu', 3500)).toBe('repeat_fail');
   });
 
-  it('아무도 사용하지 않는 시작 화면과 결제 화면에서는 제안하지 않는다', () => {
+  it('시작 화면에서도 15초 동안 입력이 없으면 제안하고, 결제 화면에서는 제안하지 않는다', () => {
     const m = new AssistanceManager(() => DEFAULT_ASSISTANCE);
     m.reset(0);
     m.onScreen('start', 0);
-    expect(m.check('start', 60_000)).toBeNull();
+    expect(m.check('start', 14_000)).toBeNull();
+    expect(m.check('start', 15_000)).toBe('idle');
+    expect(m.idleSeconds(15_000)).toBe(15);
     m.onScreen('payment', 61_000);
     expect(m.check('payment', 200_000)).toBeNull();
   });

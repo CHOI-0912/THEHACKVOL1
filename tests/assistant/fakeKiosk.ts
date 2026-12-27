@@ -30,18 +30,22 @@ export class FakeKiosk implements KioskPort {
   history: Screen[] = [];
   helpMode = true;
   pressed: string[] = [];
+  diningMode: 'takeOut' | 'eatIn' = 'takeOut';
+  diningChosen = false;
+  payMethod: string | null = null;
+  paid = false;
   private seq = 0;
 
   constructor(public menu: MenuItem[] = MENU, private pressDelayMs = 0) {}
 
   view(): KioskView {
-    return { screen: this.screen, revision: this.revision, category: this.category, diningMode: 'eatIn', draft: this.draft, cart: this.cart, menu: this.menu, history: this.history, helpMode: this.helpMode };
+    return { screen: this.screen, revision: this.revision, category: this.category, diningMode: this.diningMode, draft: this.draft, cart: this.cart, menu: this.menu, history: this.history, helpMode: this.helpMode };
   }
 
   snapshot(): KioskSnapshot {
     const name = (id: string) => this.menu.find((m) => m.id === id)?.name ?? id;
     return {
-      screen: this.screen, revision: this.revision, category: this.category, diningMode: 'eatIn',
+      screen: this.screen, revision: this.revision, category: this.category, diningMode: this.diningMode, diningChosen: this.diningChosen,
       visibleItems: this.menu.filter((m) => m.category === this.category).map((m, i) => ({ id: m.id, name: m.name, position: i + 1, price: m.price, soldOut: m.soldOut })),
       selectedItem: this.draft ? { ...this.draft, name: name(this.draft.itemId) } : null,
       cart: this.cart.map((l) => ({ ...l, name: name(l.itemId), linePrice: linePrice(l, this.menu) })),
@@ -54,7 +58,7 @@ export class FakeKiosk implements KioskPort {
     const ids = ['nav-back', 'nav-home'];
     const cartIds = this.cart.flatMap((l) => ['plus', 'minus', 'remove'].map((k) => `cart-line-${l.lineId}-${k}`));
     switch (this.screen) {
-      case 'start': return ['mode-eatIn', 'mode-takeOut'];
+      case 'start': return ['start-order'];
       case 'menu':
         return [...ids, 'cart-open', ...(this.cart.length ? ['order-button'] : []), ...cartIds,
           ...['burger', 'chicken', 'side', 'drink'].map((c) => `category-${c}`),
@@ -64,8 +68,9 @@ export class FakeKiosk implements KioskPort {
       case 'drink': return [...ids, ...this.menu.filter((m) => m.category === 'drink' && !m.soldOut).map((m) => `drink-${m.id}`)];
       case 'options': return [...ids, 'draft-qty-plus', 'draft-qty-minus', 'options-done', ...(this.menu.find((m) => m.id === d?.itemId)?.options ?? []).map((o) => `option-${o.id}`)];
       case 'cart': return [...ids, ...cartIds, ...(this.cart.length ? ['order-button'] : [])];
-      case 'confirm': return [...ids, 'confirm-yes', 'confirm-edit'];
-      case 'payMethod': return [...ids, 'pay-card', 'pay-check', 'pay-easy'];
+      case 'confirm': return [...ids, 'mode-takeOut', 'mode-eatIn', 'confirm-edit', ...(this.diningChosen ? ['confirm-yes'] : [])];
+      case 'payMethod': return [...ids, 'pay-card', 'pay-check', 'pay-easy', 'pay-cash'];
+      case 'payment': return ['pay-test-complete', 'virtual-fail', 'virtual-cancel'];
       default: return [];
     }
   }
@@ -115,7 +120,15 @@ export class FakeKiosk implements KioskPort {
   private apply(id: string) {
     const d = this.draft;
     const m = (itemId: string) => this.menu.find((x) => x.id === itemId)!;
-    if (id.startsWith('mode-')) this.go('menu');
+    if (id === 'start-order') this.go('menu');
+    else if (id.startsWith('mode-')) {
+      this.diningMode = id === 'mode-eatIn' ? 'eatIn' : 'takeOut';
+      this.diningChosen = true;
+    } else if (id === 'pay-test-complete') this.paid = true;
+    else if (id.startsWith('pay-')) {
+      this.payMethod = id.slice(4);
+      this.go(this.payMethod === 'cash' ? 'done' : 'payment'); // 현금은 주문번호만 발급하고 결제하지 않는다
+    }
     else if (id.startsWith('category-')) this.category = id.slice(9);
     else if (id.startsWith('item-')) {
       const it = m(id.slice(5));

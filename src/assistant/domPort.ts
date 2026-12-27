@@ -8,8 +8,10 @@ import { AbortedError, throwIfAborted, type KioskPort, type KioskView, type Pres
 
 const TIMING = { walk: 440, highlight: 150, press: 150, pressFallback: 900, settle: 140, stateWait: 800 };
 
-// 결제 승인 권한은 AI에게 없다. 결제 수단 선택과 가상 단말기의 버튼은 누르지 않는다.
-export const isForbiddenAction = (id: string) => id.startsWith('pay-') || id.startsWith('virtual-');
+// 결제 승인 권한은 AI에게 없다. 결제 수단을 고르는 버튼(pay-card, pay-check, pay-easy, pay-cash)까지만 누를 수 있고,
+// 결제를 승인하는 버튼(pay-test-complete, virtual-*)은 누르지 않는다.
+export const isForbiddenAction = (id: string) =>
+  id.startsWith('virtual-') || (id.startsWith('pay-') && !/^pay-(card|check|easy|cash)$/.test(id));
 
 const root = () => document.getElementById('kiosk-root');
 
@@ -109,7 +111,7 @@ export function createDomPort(): KioskPort {
     },
     async press(actionId, signal): Promise<PressResult> {
       throwIfAborted(signal);
-      if (isForbiddenAction(actionId)) return { ok: false, error: '결제는 고객이 직접 진행해야 합니다.' };
+      if (isForbiddenAction(actionId)) return { ok: false, error: '결제 승인은 고객이 직접 진행해야 합니다.' };
       let el = findActionElement(actionId);
       if (!el) return { ok: false, error: `화면에서 버튼을 찾지 못했습니다: ${actionId}` };
       if ((el as HTMLButtonElement).disabled) return { ok: false, error: `지금은 누를 수 없는 버튼입니다: ${actionId}` };

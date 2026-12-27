@@ -20,6 +20,7 @@ export type Intent =
   | { type: 'dining'; mode: 'eat_in' | 'take_out' }
   | { type: 'checkout' }
   | { type: 'confirm_yes' }
+  | { type: 'pay_method'; method: 'card' | 'check' | 'easy' | 'cash' }
   | { type: 'confirm_edit' }
   | { type: 'stop' }
   | { type: 'end' }
@@ -219,12 +220,19 @@ export function parseUtterance(text: string, menu: MenuItem[], ctx: ParseContext
   if (/^(그만|멈춰|멈추|잠깐|잠시만|스톱)/.test(c)) return [{ type: 'stop' }];
   if (/(도움종료|도움그만|혼자할게|혼자하겠|혼자할래|도움필요없|안도와줘도)/.test(c)) return [{ type: 'end' }];
 
+  if (ctx.screen === 'payMethod' && items.length === 0) {
+    const method = /현금/.test(c) ? 'cash' : /체크/.test(c) ? 'check' : /(간편|페이|휴대폰|핸드폰)/.test(c) ? 'easy' : /(카드|신용)/.test(c) ? 'card' : null;
+    if (method) return [{ type: 'pay_method', method }];
+  }
+
   if (ctx.screen === 'confirm' && items.length === 0) {
+    if (/(포장|가져갈|가지고갈|싸가)/.test(c)) return [{ type: 'dining', mode: 'take_out' }];
+    if (/(매장|먹고갈|먹고가|여기서)/.test(c)) return [{ type: 'dining', mode: 'eat_in' }];
     if (/(아니|아뇨|수정|바꿀|틀렸|틀려)/.test(c)) return [{ type: 'confirm_edit' }];
     if (/(네|예|맞아|맞습니다|맞아요|응|좋아)/.test(c)) return [{ type: 'confirm_yes' }];
   }
 
-  if (ctx.screen === 'start' || ctx.pendingNeed === 'dining_mode') {
+  if (ctx.screen === 'confirm' || ctx.pendingNeed === 'dining_mode') {
     if (/(포장|가져갈|가지고갈|싸가)/.test(c)) out.push({ type: 'dining', mode: 'take_out' });
     else if (/(매장|먹고갈|먹고가|여기서)/.test(c)) out.push({ type: 'dining', mode: 'eat_in' });
     if (out.length && items.length === 0) return out;

@@ -28,7 +28,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   def('search_menu', '이름, 재료, 특성으로 메뉴를 검색한다.', obj({ query: str })),
   def('get_item_details', '메뉴 한 개의 가격, 재료, 알레르기 정보, 맵기, 옵션을 조회한다.', obj({ itemId: str })),
   def('recommend_items', '실제 가격과 메뉴 속성을 기준으로 메뉴를 추천한다.', obj({ maxPrice: { ...nint, description: '총 예산(원)' }, notSpicy: nbool, soft: nbool, filling: nbool, people: nint, ingredient: nstr, category: nstr })),
-  def('navigate', '화면을 이동한다. confirm_yes는 최종 주문 확인 화면에서 고객이 명확하게 동의했을 때에만 사용한다.', obj({ target: { type: 'string', description: 'eat_in | take_out | home | back | cart | menu | category:<categoryId> | confirm_yes | confirm_edit' } })),
+  def('navigate', '화면을 이동하거나 화면의 선택 버튼을 누른다. start는 주문 시작(일단 포장으로 시작). take_out과 eat_in은 최종 주문 확인 화면에서 포장 또는 매장 식사를 선택한다. confirm_yes는 최종 주문 확인 화면에서 고객이 명확하게 동의했을 때에만 사용한다. pay:<수단>은 결제 수단 선택 화면에서 고객이 말한 결제 수단을 선택한다(card 신용카드, check 체크카드, easy 간편결제, cash 현금). 결제 승인은 할 수 없다.', obj({ target: { type: 'string', description: 'start | take_out | eat_in | home | back | cart | menu | category:<categoryId> | confirm_yes | confirm_edit | pay:card | pay:check | pay:easy | pay:cash' } })),
   def('select_item', '메뉴 화면에서 메뉴 버튼을 눌러 선택을 시작한다.', obj({ itemId: str })),
   def('select_option', '선택 중인 메뉴의 단계별 선택지를 누른다.', obj({ kind: { type: 'string', enum: ['set', 'single', 'side', 'drink', 'option', 'done'] }, id: { ...nstr, description: 'side와 drink는 메뉴 ID, option은 옵션 ID' } })),
   def('add_to_cart', '메뉴 한 종류를 구성과 수량까지 지정해서 장바구니에 담는다. 화면의 버튼을 순서대로 누른다. 옵션이 다른 메뉴는 따로 호출한다.', obj({
@@ -45,7 +45,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   def('modify_cart_item', '장바구니 항목의 세트 여부, 사이드, 음료, 옵션을 변경한다. 변경하지 않는 값은 null.', obj({ lineId: str, isSet: nbool, sideId: nstr, drinkId: nstr, optionIds: { type: ['array', 'null'], items: str } })),
   def('go_back', '이전 화면으로 돌아간다.', obj({})),
   def('open_cart', '장바구니 화면을 연다.', obj({})),
-  def('request_confirmation', '결제 전에 최종 주문 확인 화면을 띄운다. 결제는 고객이 직접 한다.', obj({})),
+  def('request_confirmation', '결제 전에 최종 주문 확인 화면을 띄운다. 이 화면에서 포장 또는 매장 식사를 선택하고(navigate take_out | eat_in) 고객의 확인을 받는다. 결제 승인은 고객이 직접 한다.', obj({})),
   def('cancel_action', '진행 중인 조작을 중단한다. cancelSelection이 true이면 선택 중이던 메뉴도 취소한다.', obj({ cancelSelection: { type: 'boolean' } })),
   def('end_assistance', '도움 모드를 종료한다. 장바구니는 유지된다.', obj({})),
 ];
@@ -190,7 +190,7 @@ export class ToolRuntime {
         const now = port.view();
         return this.fromDrive(name, r, {
           order: now.cart.map((l) => ({ lineId: l.lineId, name: findItem(menu, l.itemId)?.name, isSet: l.isSet, quantity: l.quantity, linePrice: linePrice(l, menu) })),
-          note: '고객의 명확한 확인을 받은 뒤에만 navigate(confirm_yes)를 호출하세요. 결제는 고객이 직접 합니다.',
+          note: '포장인지 매장 식사인지 고객에게 확인해서 navigate(take_out 또는 eat_in)로 선택한 뒤, 고객의 명확한 확인을 받고 나서 navigate(confirm_yes)를 호출하세요. 그다음 고객이 말한 결제 수단을 navigate(pay:<수단>)로 선택할 수 있습니다. 결제 승인은 고객이 직접 합니다.',
         });
       }
       case 'cancel_action': {
@@ -212,9 +212,19 @@ export class ToolRuntime {
       const r = await port.press(id, signal);
       return this.result('navigate', r.ok, { target, ...(r.error ? { error: r.error } : {}) });
     };
-    if (target === 'eat_in' || target === 'take_out') {
+    if (target === 'start') {
       if (v.screen !== 'start') return this.result('navigate', false, { target, error: '주문 시작 화면이 아닙니다.' });
+      return press('start-order');
+    }
+    if (target === 'eat_in' || target === 'take_out') {
+      if (v.screen !== 'confirm') return this.result('navigate', false, { target, error: '포장과 매장 식사는 최종 주문 확인 화면에서 선택합니다.' });
       return press(target === 'eat_in' ? 'mode-eatIn' : 'mode-takeOut');
+    }
+    if (target.startsWith('pay:')) {
+      const method = target.slice('pay:'.length);
+      if (!['card', 'check', 'easy', 'cash'].includes(method)) return this.result('navigate', false, { target, error: '등록되지 않은 결제 수단입니다. 신용카드, 체크카드, 간편결제, 현금만 선택할 수 있습니다.' });
+      if (v.screen !== 'payMethod') return this.result('navigate', false, { target, error: '결제 수단 선택 화면이 아닙니다. 고객이 최종 주문 확인에 동의한 뒤에 선택할 수 있습니다.' });
+      return press(`pay-${method}`);
     }
     if (target === 'home') return press('nav-home');
     if (target === 'back') return press('nav-back');

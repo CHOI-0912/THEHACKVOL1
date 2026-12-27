@@ -65,7 +65,7 @@ export type Screen =
   | 'done';
 
 export type DiningMode = 'eatIn' | 'takeOut';
-export type PayMethod = 'card' | 'check' | 'easy';
+export type PayMethod = 'card' | 'check' | 'easy' | 'cash'; // cash는 키오스크에서 받지 않고 카운터에서 결제한다
 export type InputSource = 'user' | 'ai';
 
 export type PaymentStatus = 'idle' | 'waiting' | 'processing' | 'success' | 'failed' | 'cancelled';
@@ -85,6 +85,7 @@ export interface KioskSnapshot {
   revision: number;
   category: string;
   diningMode: DiningMode | null;
+  diningChosen?: boolean; // 주문 확인 화면에서 포장 또는 매장 식사를 직접 선택했는지 여부
   visibleItems: { id: string; name: string; position: number; price?: number; priceDelta?: number; soldOut?: boolean }[];
   selectedItem: (Draft & { name: string }) | null;
   cart: (CartLine & { name: string; linePrice: number })[];

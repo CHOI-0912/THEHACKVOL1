@@ -37,6 +37,7 @@ export interface KioskState {
   screen: Screen;
   history: Screen[];
   diningMode: DiningMode | null;
+  diningChosen: boolean; // 주문 확인 화면에서 포장 또는 매장 식사를 직접 선택했는지 여부
   category: string;
   draft: Draft | null;
   cart: CartLine[];
@@ -72,6 +73,7 @@ export interface KioskState {
   requestConfirmation: () => ActionResult;
   confirmOrder: () => ActionResult;
   editOrder: () => ActionResult;
+  setDiningMode: (mode: DiningMode) => ActionResult;
   choosePayMethod: (m: PayMethod) => ActionResult;
   setHelpMode: (on: boolean) => ActionResult;
   resetSession: () => ActionResult;
@@ -184,6 +186,7 @@ export const useKiosk = create<KioskState>((set, get) => {
     screen: 'start' as Screen,
     history: [] as Screen[],
     diningMode: null,
+    diningChosen: false,
     category: 'recommend',
     draft: null,
     cart: [] as CartLine[],
@@ -398,16 +401,49 @@ export const useKiosk = create<KioskState>((set, get) => {
       const s = get();
       if (s.screen !== 'confirm') return fail('주문 확인 화면에서만 확정할 수 있습니다.');
       if (s.cart.length === 0) return fail('장바구니가 비어 있습니다.');
+      if (!s.diningChosen) return fail('포장인지 매장에서 드실지 먼저 선택해 주세요.');
       logEvent('order_confirmed', { total: cartTotal(s.cart, s.menu) });
       return commit({}, 'payMethod');
     },
 
     editOrder: () => commit({ history: ['start', 'menu'] }, 'cart'),
 
+    // 포장과 매장 식사는 결제 전의 주문 확인 화면에서 결정한다.
+    setDiningMode: (mode) => {
+      const s = get();
+      if (s.screen !== 'confirm') return fail('주문 확인 화면에서만 선택할 수 있습니다.');
+      if (mode !== 'takeOut' && mode !== 'eatIn') return fail('포장 또는 매장 식사만 선택할 수 있습니다.');
+      return commit({ diningMode: mode, diningChosen: true, orderId: null });
+    },
+
     choosePayMethod: (m) => {
       const s = get();
       if (s.screen !== 'payMethod') return fail('결제 수단 화면에서만 선택할 수 있습니다.');
-      if (currentSource() === 'ai') return fail('안내원은 결제를 진행할 수 없습니다. 직접 눌러 주세요.');
+      if (!['card', 'check', 'easy', 'cash'].includes(m)) return fail('등록되지 않은 결제 수단입니다.');
+      if (s.paymentStatus === 'processing') return fail('주문을 처리하고 있습니다.');
+      if (m === 'cash') {
+        // 키오스크는 현금을 받을 수 없다. 주문번호만 발급하고, 결제는 승인되지 않은 상태(pending)로 서버에 기록한다.
+        logEvent('payment_started', { payMethod: m });
+        const res = commit({ payMethod: m, paymentStatus: 'processing', paymentMessage: null, notice: null });
+        void (async () => {
+          try {
+            if (!(await get().ensureOrder())) throw new Error('order');
+            const r = await fetch(`/api/stores/${s.storeId}/orders/${get().orderId}/payment`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ payMethod: 'cash', result: 'pending' }),
+            });
+            if (!r.ok) throw new Error(String(r.status));
+            const order = (await r.json()) as Order;
+            if (get().screen !== 'payMethod' || get().payMethod !== 'cash') return;
+            set({ paymentStatus: 'waiting', orderNumber: order.orderNumber });
+            commit({ history: [] }, 'done');
+          } catch {
+            set({ paymentStatus: 'idle', paymentMessage: null, payMethod: null, notice: '주문을 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.' });
+          }
+        })();
+        return res;
+      }
       logEvent('payment_started', { payMethod: m });
       return commit({ payMethod: m, paymentStatus: 'waiting', paymentMessage: null }, 'payment');
     },
@@ -465,6 +501,7 @@ export const useKiosk = create<KioskState>((set, get) => {
         revision: s.revision,
         category: s.category,
         diningMode: s.diningMode,
+        diningChosen: s.diningChosen,
         visibleItems: visible,
         selectedItem: s.draft ? { ...s.draft, name: name(s.draft.itemId) } : null,
         cart: s.cart.map((line) => ({ ...line, name: name(line.itemId), linePrice: linePrice(line, s.menu) })),

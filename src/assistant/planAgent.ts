@@ -34,7 +34,8 @@ export interface PlanLog {
 export type FetchPlan = (req: PlanRequest, signal: AbortSignal) => Promise<PlanResponse>;
 
 const MAX_ROUNDS = 12;
-const FORBIDDEN = (id: string) => id.startsWith('pay-');
+// 결제 수단을 고르는 버튼까지만 허용하고, 결제를 승인하는 버튼은 건너뛴다.
+const FORBIDDEN = (id: string) => id.startsWith('virtual-') || (id.startsWith('pay-') && !/^pay-(card|check|easy|cash)$/.test(id));
 
 export class PlanAgent {
   private ctl?: AbortController;

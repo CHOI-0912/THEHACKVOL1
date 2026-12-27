@@ -76,7 +76,7 @@ export class DemoAgent {
 
   private ask(need: NeedInfo, target: LineTarget) {
     const menu = this.port.view().menu;
-    if (need === 'dining_mode') this.say('매장에서 드시나요, 포장하시나요?');
+    if (need === 'dining_mode') this.say('포장하시나요, 매장에서 드시나요?');
     else if (need === 'set_or_single') this.say(`${this.name(target.itemId)}, 세트로 드릴까요, 단품으로 드릴까요?`);
     else {
       const drinks = menu.filter((m) => m.category === 'drink' && !m.soldOut).slice(0, 2).map((m) => m.name);
@@ -145,7 +145,7 @@ export class DemoAgent {
         const r = await run('navigate', { target: intent.mode });
         if (!r.success) return this.fail(r);
         if (this.ctx.pending?.need === 'dining_mode') await this.resume({}, signal);
-        else this.say('네. 드시고 싶은 메뉴를 말씀해 주세요.');
+        else this.say(intent.mode === 'take_out' ? '네, 포장으로 준비해 드릴게요. 주문하신 내용이 맞으세요?' : '네, 매장에서 드시는 걸로 할게요. 주문하신 내용이 맞으세요?');
         return;
       }
       case 'order':
@@ -277,8 +277,13 @@ export class DemoAgent {
       }
       case 'confirm_yes': {
         const r = await run('navigate', { target: 'confirm_yes' });
+        if (!r.success) return this.say('포장하시나요, 매장에서 드시나요?');
+        this.say('어떤 방법으로 결제하시겠어요? 신용카드, 체크카드, 간편결제, 현금 중에서 말씀해 주세요.');
+        return;
+      }
+      case 'pay_method': {
+        const r = await run('navigate', { target: `pay:${intent.method}` });
         if (!r.success) return this.fail(r);
-        this.say('결제 수단을 선택해 주세요. 결제는 직접 진행해 주시면 돼요.');
         return;
       }
       case 'confirm_edit': {

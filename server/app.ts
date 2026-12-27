@@ -257,13 +257,22 @@ export async function createApp(options: AppOptions = {}) {
     const order = db.orders.find((o) => o.id === req.params.orderId && o.storeId === found.id);
     if (!order) throw new HttpError(404, '존재하지 않는 주문입니다.');
     const { payMethod, result, durationSec } = req.body ?? {};
-    if (!['approved', 'failed', 'cancelled'].includes(result)) throw new HttpError(400, '결제 결과가 올바르지 않습니다.');
+    // 현금은 키오스크에서 받지 않는다. 결제 수단만 기록하고, 결제 상태는 승인되지 않은 상태(pending)로 둔다.
+    const cashPending = payMethod === 'cash' && result === 'pending';
+    if (payMethod === 'cash' && !cashPending) throw new HttpError(400, '현금 결제는 키오스크에서 승인할 수 없습니다.');
+    if (!cashPending && !['approved', 'failed', 'cancelled'].includes(result)) throw new HttpError(400, '결제 결과가 올바르지 않습니다.');
     if (order.paymentStatus === 'approved') {
       if (result === 'approved') return res.json(order); // 이미 승인된 주문의 중복 요청
       throw new HttpError(409, '이미 결제가 승인된 주문입니다.');
     }
-    if (['card', 'check', 'easy'].includes(payMethod)) order.payMethod = payMethod as PayMethod;
+    if (['card', 'check', 'easy', 'cash'].includes(payMethod)) order.payMethod = payMethod as PayMethod;
     if (Number.isFinite(Number(durationSec))) order.durationSec = Math.max(0, Math.round(Number(durationSec)));
+    if (cashPending) {
+      order.paymentStatus = 'pending';
+      order.status = 'pending_payment';
+      persist();
+      return res.json(order);
+    }
     order.paymentStatus = result;
     order.status = result === 'approved' ? 'paid' : result === 'cancelled' ? 'cancelled' : 'pending_payment';
     persist();
