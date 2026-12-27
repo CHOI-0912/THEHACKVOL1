@@ -48,7 +48,7 @@ function createController() {
   let skipGreeting = false;
 
   const setBusy = (busy: boolean) => {
-    ui.set(busy ? { busy, listening: false, charState: 'THINKING' } : { busy, actionId: null, queue: [], ...(ui.get().speaking ? {} : { charState: 'IDLE' }) });
+    ui.set(busy ? { busy, charState: 'THINKING' } : { busy, actionId: null, queue: [], ...(ui.get().speaking ? {} : { charState: 'IDLE' }) });
   };
   demo.onBusy = setBusy;
   plan.onBusy = setBusy;
@@ -156,9 +156,9 @@ function createController() {
       if (ui.get().mode === 'offer') {
         // 도움 제안에 대한 대답: 거절하면 제안을 닫고, 그 밖의 말은 도움을 요청한 것으로 보고 도움 모드를 시작한다.
         if (ui.get().speaking) return; // 제안 문구를 말하는 동안 들어온 소리는 안내원 자신의 음성일 가능성이 높다.
-        if (isEcho(text, 0.7)) return; // 제안 문구가 늦게 인식되어 들어온 경우 (제안 상태에서만 적용한다)
+        if (isEcho(text, 0.75)) return;
         const heard = norm(text);
-        // 도움을 요청하거나 주문하는 말일 때에만 받아들이고, 그 밖의 소리(주변 대화, 안내원의 음성)는 무시한다.
+        // 제안 상태에서만: 도움을 요청하거나 주문하는 말일 때에만 받아들인다.
         if (!/아니|괜찮|됐|필요없|안해|싫|^(어|네|예|응|그래|좋아)|도와|도움|부탁|주문|주세요|줘|먹|버거|치킨|세트|콜라|메뉴|추천/.test(heard)) return;
         if (/아니|괜찮|됐|필요없|안해|싫/.test(heard)) return dismissOffer();
         clearTimeout(offerTimer);

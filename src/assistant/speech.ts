@@ -12,25 +12,11 @@ let queue: { text: string; rate: number }[] = [];
 
 // 말풍선의 글자는 처음에 전부 회색으로 표시하고, 음성이 진행된 만큼만 검은 글씨로 바꾼다.
 let progressTimer: ReturnType<typeof setInterval> | undefined;
-// 재생 비율을 글자 위치로 바꾼다. 글자마다 읽는 시간이 다르므로 가중치를 둔다: 문장 부호는 쉬는 시간이 길고, 숫자는 여러 음절로 읽힌다.
-const charWeight = (c: string) => (/[.?!]/.test(c) ? 5 : /[,:]/.test(c) ? 2.5 : /\d/.test(c) ? 2 : /\s/.test(c) ? 0.4 : 1);
-function charsAt(text: string, ratio: number): number {
-  let total = 0;
-  for (const c of text) total += charWeight(c);
-  let acc = 0;
-  const target = ratio * total;
-  for (let i = 0; i < text.length; i++) {
-    acc += charWeight(text[i]);
-    if (acc > target) return i;
-  }
-  return text.length;
-}
-
 function trackProgress(my: number, text: string, ratio: () => number) {
   clearInterval(progressTimer);
   progressTimer = setInterval(() => {
     if (my !== token) return clearInterval(progressTimer);
-    const chars = charsAt(text, Math.min(1, Math.max(0, ratio())));
+    const chars = Math.round(Math.min(1, Math.max(0, ratio())) * text.length);
     if (chars !== ui.get().spokenChars) ui.set({ spokenChars: chars });
   }, 60);
 }
@@ -51,12 +37,8 @@ function endSpeaking(my: number, keepMs = 3500) {
   clearInterval(mouthTimer);
   ui.set({ speaking: false, mouthLevel: 0 });
   // 도움 모드에서는 안내원의 말이 끝나는 즉시 '듣는 중' 표시를 띄워서, 지금 말해도 된다는 것을 알린다.
-  // 예외: 말이 끝난 직후에 버튼 조작이 이어지는 경우에는 표시하지 않도록, 잠시 기다린 뒤에 조작 중이 아닐 때에만 띄운다.
-  if (ui.get().charState === 'SPEAKING') ui.set({ charState: 'IDLE' });
-  setTimeout(() => {
-    const s = ui.get();
-    if (s.mode === 'active' && !s.busy && !s.speaking && !s.actionId && (s.charState === 'IDLE' || s.charState === 'SPEAKING')) ui.set({ listening: true, charState: 'LISTENING' });
-  }, 700);
+  if (ui.get().mode === 'active' && !ui.get().busy) ui.set({ listening: true, charState: 'LISTENING' });
+  else if (ui.get().charState === 'SPEAKING') ui.set({ charState: 'IDLE' });
   clearTimeout(clearTimer);
   clearTimer = setTimeout(() => {
     if (my === token) ui.set({ bubble: '' });
@@ -161,17 +143,6 @@ async function speakWithTts(text: string, my: number, rate: number): Promise<boo
     }
     const blob = await res.blob();
     if (my !== token) return true; // 그 사이에 중단되었거나 새 발화가 시작됨
-    // mp3는 audio 요소가 알려 주는 길이가 부정확할 수 있으므로, 직접 decode해서 정확한 재생 시간을 구한다.
-    let exactSeconds = 0;
-    try {
-      const Ctx = window.AudioContext ?? (window as any).webkitAudioContext;
-      const ctx = new Ctx();
-      exactSeconds = (await ctx.decodeAudioData(await blob.arrayBuffer())).duration;
-      void ctx.close();
-    } catch {
-      /* 실패하면 audio 요소의 길이를 사용한다 */
-    }
-    if (my !== token) return true;
     audioUrl = URL.createObjectURL(blob);
     const el = new Audio(audioUrl);
     el.playbackRate = rate;
@@ -188,10 +159,7 @@ async function speakWithTts(text: string, my: number, rate: number): Promise<boo
     // 재생 위치의 비율만큼 검은 글씨로 바꾼다. 길이를 알 수 없으면 예상 시간을 사용한다.
     const began = Date.now();
     const total = estimateMs(text, rate);
-    trackProgress(my, text, () => {
-      const duration = exactSeconds || (Number.isFinite(el.duration) && el.duration > 0 ? el.duration : 0);
-      return duration ? el.currentTime / duration : (Date.now() - began) / total;
-    });
+    trackProgress(my, text, () => (Number.isFinite(el.duration) && el.duration > 0 ? el.currentTime / el.duration : (Date.now() - began) / total));
     return true;
   } catch {
     if (my !== token) return true;
