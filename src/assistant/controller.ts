@@ -204,8 +204,7 @@ function createController() {
     speak(OFFER_TEXT, { log: false }); // 미리 준비한 안내 문구
     // 도움을 제안한 직후부터 음성 인식을 켜서, 버튼을 누르지 않고 "도와줘"라고 말해도 도움 모드가 시작되게 한다.
     mic.start();
-    clearTimeout(offerTimer);
-    offerTimer = setTimeout(dismissOffer, 12000);
+    clearTimeout(offerTimer); // 제안은 시간이 지나도 사라지지 않고, 손님이 대답하거나 화면을 직접 누를 때까지 유지한다.
   }
 
   function dismissOffer() {
