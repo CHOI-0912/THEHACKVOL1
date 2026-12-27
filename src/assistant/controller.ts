@@ -15,7 +15,7 @@ import { ui } from './state';
 import { ToolRuntime, type ToolResult } from './tools';
 
 export const OFFER_TEXT = '도움이 필요하시면 도움 버튼을 누르세요.';
-const GREETING_TEXT = '안녕하세요. 주문을 도와드릴게요. 드시고 싶은 메뉴와, 알레르기가 있으시면 함께 말씀해 주세요.';
+const GREETING_TEXT = '안녕하세요. 주문을 도와드릴게요. 드시고 싶은 메뉴와 알레르기 여부를 함께 말씀해 주세요.';
 const HESITATION_PROMPT = '(고객이 이 화면에서 한동안 망설이고 있습니다. 현재 화면에 맞는 구체적인 질문을 짧게 한 문장으로 해 주세요. 버튼은 누르지 마세요.)';
 
 async function fetchPlan(req: PlanRequest, signal: AbortSignal): Promise<PlanResponse> {
@@ -175,7 +175,7 @@ function createController() {
     ui.set({ mode: 'active', textOnly, activeSince: Date.now(), charState: 'GREETING', actionId: null, targetSelector: null });
     logEvent('voice_started', { input: !textOnly && mic.supported ? 'browser_speech_recognition' : 'text' });
     void checkEngine();
-    if (!skipGreeting) speak(GREETING_TEXT);
+    if (!skipGreeting) speak(GREETING_TEXT, { exact: true });
     skipGreeting = false;
     setTimeout(() => {
       if (ui.get().charState === 'GREETING') ui.set({ charState: ui.get().speaking ? 'SPEAKING' : 'IDLE' });

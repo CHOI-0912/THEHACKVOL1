@@ -171,8 +171,9 @@ async function speakWithTts(text: string, my: number, rate: number): Promise<boo
   }
 }
 
-export function speak(text: string, opts: { rate?: number; log?: boolean } = {}) {
-  if (speechOverride) {
+// exact: 실시간 음성에 맡기지 않고 음성 합성으로 재생해서, 말풍선의 문장과 음성이 반드시 일치하게 한다.
+export function speak(text: string, opts: { rate?: number; log?: boolean; exact?: boolean } = {}) {
+  if (speechOverride && !opts.exact) {
     voiceMethod = 'GPT-Live 실시간 음성';
     ui.set({ bubble: text, spokenChars: 0 }); // 실시간 음성이 말하기 시작하면 attach.ts가 자막과 진행 위치를 갱신한다
     speechOverride(text);
