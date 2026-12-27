@@ -10,7 +10,7 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
   completed: '완료',
   cancelled: '취소',
 };
-const METHOD_LABEL: Record<string, string> = { card: '신용카드', check: '체크카드', easy: '간편결제', cash: '현금' };
+const METHOD_LABEL: Record<string, string> = { card: '카드', check: '카드', easy: '간편결제', cash: '현금' };
 const PAY_LABEL: Record<string, string> = { pending: '대기', approved: '승인', failed: '실패', cancelled: '취소' };
 const PAY_TONE: Record<string, 'gray' | 'green' | 'red'> = { pending: 'gray', approved: 'green', failed: 'red', cancelled: 'gray' };
 

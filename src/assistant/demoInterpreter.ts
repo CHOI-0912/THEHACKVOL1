@@ -20,7 +20,7 @@ export type Intent =
   | { type: 'dining'; mode: 'eat_in' | 'take_out' }
   | { type: 'checkout' }
   | { type: 'confirm_yes' }
-  | { type: 'pay_method'; method: 'card' | 'check' | 'easy' | 'cash' }
+  | { type: 'pay_method'; method: 'card' | 'easy' | 'cash' }
   | { type: 'confirm_edit' }
   | { type: 'stop' }
   | { type: 'end' }
@@ -221,7 +221,7 @@ export function parseUtterance(text: string, menu: MenuItem[], ctx: ParseContext
   if (/(도움종료|도움그만|혼자할게|혼자하겠|혼자할래|도움필요없|안도와줘도)/.test(c)) return [{ type: 'end' }];
 
   if (ctx.screen === 'payMethod' && items.length === 0) {
-    const method = /현금/.test(c) ? 'cash' : /체크/.test(c) ? 'check' : /(간편|페이|휴대폰|핸드폰)/.test(c) ? 'easy' : /(카드|신용)/.test(c) ? 'card' : null;
+    const method = /현금/.test(c) ? 'cash' : /(간편|페이|휴대폰|핸드폰)/.test(c) ? 'easy' : /(카드|신용|체크)/.test(c) ? 'card' : null;
     if (method) return [{ type: 'pay_method', method }];
   }
 

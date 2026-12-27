@@ -278,7 +278,7 @@ export class DemoAgent {
       case 'confirm_yes': {
         const r = await run('navigate', { target: 'confirm_yes' });
         if (!r.success) return this.say('포장하시나요, 매장에서 드시나요?');
-        this.say('어떤 방법으로 결제하시겠어요? 신용카드, 체크카드, 간편결제, 현금 중에서 말씀해 주세요.');
+        this.say('어떤 방법으로 결제하시겠어요? 카드, 간편결제, 현금 중에서 말씀해 주세요.');
         return;
       }
       case 'pay_method': {

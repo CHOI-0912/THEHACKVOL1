@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown, CheckCircle2, CreditCard, Loader2, Smartphone, WalletCards, XCircle } from 'lucide-react';
+import { ArrowDown, CheckCircle2, CreditCard, Loader2, Smartphone, XCircle } from 'lucide-react';
 import type { PayMethod, TerminalPosition } from '@shared/types';
 import { cartTotal, linePrice, unitPrice } from '@shared/pricing';
 import { useKiosk } from '../store';
@@ -75,8 +75,7 @@ export function ConfirmScreen() {
 }
 
 const METHODS: { id: PayMethod; actionId: string; title: string; easy: string; icon: typeof CreditCard }[] = [
-  { id: 'card', actionId: 'pay-card', title: '신용카드', easy: '나중에 돈이 빠져나가는 카드', icon: CreditCard },
-  { id: 'check', actionId: 'pay-check', title: '체크카드', easy: '통장에서 바로 빠져나가는 카드', icon: WalletCards },
+  { id: 'card', actionId: 'pay-card', title: '카드', easy: '신용카드나 체크카드', icon: CreditCard },
   { id: 'easy', actionId: 'pay-easy', title: '간편결제', easy: '휴대전화에 등록한 결제 수단', icon: Smartphone },
 ];
 

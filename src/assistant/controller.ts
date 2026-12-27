@@ -202,10 +202,12 @@ function createController() {
     if (screen === 'confirm') {
       setTimeout(() => {
         if (useKiosk.getState().screen !== 'confirm' || ui.get().mode !== 'active') return;
+        if (ui.get().busy) return; // 안내원이 조작을 진행하는 도중에는 모델의 대답과 겹치지 않도록 고정 대사를 말하지 않는다.
         ui.set({ charState: 'CONFIRMING' });
         speak(useKiosk.getState().diningChosen ? '주문하신 내용이 맞으세요?' : '포장하시나요, 매장에서 드시나요?');
       }, 350);
     } else if (screen === 'payMethod') {
+      if (ui.get().busy) return; // 안내원이 조작을 진행하는 도중에는 결제 수단을 다시 묻지 않는다.
       ui.set({ charState: 'IDLE', actionId: null, targetSelector: null });
       speak('어떤 방법으로 결제하시겠어요?');
     } else if (screen === 'payment') {
@@ -240,7 +242,7 @@ function createController() {
     else if (screen === 'menu') speak('고기 버거와 치킨 버거 중 어떤 게 좋으세요?');
     else if (screen === 'start') speak('주문 시작하기 버튼을 누르시거나, 드시고 싶은 메뉴를 말씀해 주세요.');
     else if (screen === 'confirm') speak('포장하시나요, 매장에서 드시나요?');
-    else if (screen === 'payMethod') speak('신용카드, 체크카드, 간편결제, 현금 중에서 어떤 방법으로 결제하시겠어요?');
+    else if (screen === 'payMethod') speak('카드, 간편결제, 현금 중에서 어떤 방법으로 결제하시겠어요?');
   }
 
   function start(): () => void {

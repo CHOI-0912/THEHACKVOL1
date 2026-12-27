@@ -15,8 +15,7 @@ type ReviewProps = {
 };
 
 const methods = [
-  ['card', '신용카드'],
-  ['check', '체크카드'],
+  ['card', '카드'],
   ['easy', '간편결제'],
   ['cash', '현금 (카운터에서 결제)'],
 ] as const;

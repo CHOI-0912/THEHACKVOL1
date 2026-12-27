@@ -107,6 +107,12 @@ describe('중복 주문 방지와 유효성 검증', () => {
     // 등록되지 않은 결제 수단과 버튼 ID를 직접 지정하는 요청은 거부한다
     expect((await tools.run('navigate', { target: 'pay:coupon' }, live())).success).toBe(false);
     expect((await tools.run('navigate', { target: 'pay-test-complete' }, live())).success).toBe(false);
+    expect((await tools.run('navigate', { target: 'pay:check' }, live())).success).toBe(false); // 체크카드는 카드로 합쳐졌다
+    // 화면에 있는 버튼은 press_button으로 누를 수 있고, 화면에 없는 버튼은 거부한다
+    expect((await tools.run('press_button', { actionId: 'item-nuggets' }, live())).success).toBe(false);
+    expect((await tools.run('press_button', { actionId: 'nav-back' }, live())).success).toBe(true);
+    expect(kiosk.screen).toBe('confirm');
+    expect((await tools.run('press_button', { actionId: 'confirm-yes' }, live())).success).toBe(true);
     const pay = await tools.run('navigate', { target: 'pay:card' }, live());
     expect(pay.success).toBe(true);
     expect(kiosk.payMethod).toBe('card');
@@ -114,6 +120,9 @@ describe('중복 주문 방지와 유효성 검증', () => {
     // 결제 화면에서는 어떤 도구로도 결제를 승인할 수 없다
     for (const target of ['pay:card', 'pay-test-complete', 'virtual-approve', 'confirm_yes']) {
       expect((await tools.run('navigate', { target }, live())).success).toBe(false);
+    }
+    for (const actionId of ['pay-test-complete', 'virtual-fail', 'virtual-cancel']) {
+      expect((await tools.run('press_button', { actionId }, live())).success).toBe(false);
     }
     expect(kiosk.paid).toBe(false);
     expect(isForbiddenAction('pay-test-complete')).toBe(true);

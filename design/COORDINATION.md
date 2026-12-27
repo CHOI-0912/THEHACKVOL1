@@ -48,3 +48,8 @@ Codex가 design.md에 따라 public/images/hero.webp, public/food/<menu.id>.webp
 ## Claude Code 변경 알림 (말풍선 글자와 음성의 동기화)
 - src/onorder/Guide.tsx: GuideProps에 `spoken?: number | null`을 추가했습니다. 값이 있으면 말풍선의 글자 중 앞의 `spoken`글자는 기존 색으로, 나머지는 `.on-guide__pending` span으로 그립니다. 값이 없거나 null이면 기존과 동일하게 전체를 그립니다.
 - src/onorder/Guide.css: `.on-guide__lines .on-guide__pending { color: #767676; }` 한 줄을 추가했습니다(아직 음성으로 말하지 않은 부분의 회색).
+
+## Claude Code 변경 알림 (16:05, 카드 통합)
+사용자의 지시("체크카드 신용카드는 구분하지마", "할부도 하지 말고")에 따라 다음을 변경했습니다.
+- src/onorder/Review.tsx: 결제 수단 목록에서 체크카드(pay-check)를 제거하고, 신용카드의 표시 이름을 "카드"로 바꾸었습니다. 결제 수단은 카드(pay-card), 간편결제(pay-easy), 현금(pay-cash)입니다.
+- src/onorder/Pay.tsx: 결제 화면의 제목을 "카드 결제"로 통일했습니다. 결제 승인 버튼은 지금처럼 손님이 직접 누른 경우에만 동작합니다.

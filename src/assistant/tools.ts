@@ -28,7 +28,8 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   def('search_menu', '이름, 재료, 특성으로 메뉴를 검색한다.', obj({ query: str })),
   def('get_item_details', '메뉴 한 개의 가격, 재료, 알레르기 정보, 맵기, 옵션을 조회한다.', obj({ itemId: str })),
   def('recommend_items', '실제 가격과 메뉴 속성을 기준으로 메뉴를 추천한다.', obj({ maxPrice: { ...nint, description: '총 예산(원)' }, notSpicy: nbool, soft: nbool, filling: nbool, people: nint, ingredient: nstr, category: nstr })),
-  def('navigate', '화면을 이동하거나 화면의 선택 버튼을 누른다. start는 주문 시작(일단 포장으로 시작). take_out과 eat_in은 최종 주문 확인 화면에서 포장 또는 매장 식사를 선택한다. confirm_yes는 최종 주문 확인 화면에서 고객이 명확하게 동의했을 때에만 사용한다. pay:<수단>은 결제 수단 선택 화면에서 고객이 말한 결제 수단을 선택한다(card 신용카드, check 체크카드, easy 간편결제, cash 현금). 결제 승인은 할 수 없다.', obj({ target: { type: 'string', description: 'start | take_out | eat_in | home | back | cart | menu | category:<categoryId> | confirm_yes | confirm_edit | pay:card | pay:check | pay:easy | pay:cash' } })),
+  def('navigate', '화면을 이동하거나 화면의 선택 버튼을 누른다. start는 주문 시작(일단 포장으로 시작). take_out과 eat_in은 최종 주문 확인 화면에서 포장 또는 매장 식사를 선택한다. confirm_yes는 최종 주문 확인 화면에서 고객이 명확하게 동의했을 때에만 사용한다. take_out과 eat_in을 다른 화면에서 호출하면 먼저 주문 확인 화면으로 이동한 뒤에 선택한다. pay:<수단>은 결제 수단 선택 화면에서 고객이 말한 결제 수단을 선택한다(card 카드, easy 간편결제, cash 현금). 그 밖의 버튼은 press_button으로 누른다. 결제 승인은 할 수 없다.', obj({ target: { type: 'string', description: 'start | take_out | eat_in | home | back | cart | menu | category:<categoryId> | confirm_yes | confirm_edit | pay:card | pay:check | pay:easy | pay:cash' } })),
+  def('press_button', '현재 화면에 있는 버튼을 버튼 ID로 직접 누른다. 다른 도구로 할 수 없는 조작에 사용한다. 누를 수 있는 ID는 get_screen의 availableActions에 있다. 예: mode-takeOut(포장), mode-eatIn(매장), done-home(처음으로), order-cancel(주문 취소), toggle-large(큰 글씨). 결제를 승인하는 버튼은 누를 수 없다.', obj({ actionId: str })),
   def('select_item', '메뉴 화면에서 메뉴 버튼을 눌러 선택을 시작한다.', obj({ itemId: str })),
   def('select_option', '선택 중인 메뉴의 단계별 선택지를 누른다.', obj({ kind: { type: 'string', enum: ['set', 'single', 'side', 'drink', 'option', 'done'] }, id: { ...nstr, description: 'side와 drink는 메뉴 ID, option은 옵션 ID' } })),
   def('add_to_cart', '메뉴 한 종류를 구성과 수량까지 지정해서 장바구니에 담는다. 화면의 버튼을 순서대로 누른다. 옵션이 다른 메뉴는 따로 호출한다.', obj({
@@ -148,6 +149,14 @@ export class ToolRuntime {
       }
       case 'navigate':
         return this.navigate(String(a.target ?? ''), signal);
+      case 'press_button': {
+        const actionId = String(a.actionId ?? '');
+        // 결제 승인 버튼은 테스트용이므로 안내원이 누르지 않는다. 그 밖의 버튼은 화면에 있으면 모두 누를 수 있다.
+        if (actionId.startsWith('virtual-') || (actionId.startsWith('pay-') && !/^pay-(card|easy|cash)$/.test(actionId))) return this.result(name, false, { actionId, error: '결제 승인은 고객이 직접 진행해야 합니다.' });
+        if (!port.has(actionId)) return this.result(name, false, { actionId, error: '지금 화면에 없거나 누를 수 없는 버튼입니다.', availableActions: port.snapshot().availableActions });
+        const r = await port.press(actionId, signal);
+        return this.result(name, r.ok, { actionId, ...(r.error ? { error: r.error } : {}) });
+      }
       case 'go_back': {
         const r = await port.press('nav-back', signal);
         return this.result(name, r.ok, r.error ? { error: r.error } : {});
@@ -217,12 +226,16 @@ export class ToolRuntime {
       return press('start-order');
     }
     if (target === 'eat_in' || target === 'take_out') {
-      if (v.screen !== 'confirm') return this.result('navigate', false, { target, error: '포장과 매장 식사는 최종 주문 확인 화면에서 선택합니다.' });
+      if (v.screen !== 'confirm') {
+        // 다른 화면에서 요청받으면 주문 확인 화면으로 먼저 이동한다.
+        const c = await requestConfirmation(port, signal);
+        if (!c.success) return this.result('navigate', false, { target, error: c.error ?? '주문 확인 화면으로 이동하지 못했습니다.' });
+      }
       return press(target === 'eat_in' ? 'mode-eatIn' : 'mode-takeOut');
     }
     if (target.startsWith('pay:')) {
       const method = target.slice('pay:'.length);
-      if (!['card', 'check', 'easy', 'cash'].includes(method)) return this.result('navigate', false, { target, error: '등록되지 않은 결제 수단입니다. 신용카드, 체크카드, 간편결제, 현금만 선택할 수 있습니다.' });
+      if (!['card', 'easy', 'cash'].includes(method)) return this.result('navigate', false, { target, error: '등록되지 않은 결제 수단입니다. 카드(card), 간편결제(easy), 현금(cash)만 선택할 수 있습니다.' });
       if (v.screen !== 'payMethod') return this.result('navigate', false, { target, error: '결제 수단 선택 화면이 아닙니다. 고객이 최종 주문 확인에 동의한 뒤에 선택할 수 있습니다.' });
       return press(`pay-${method}`);
     }

@@ -27,7 +27,7 @@ import {
 const ALLOWED_TOOLS = new Set([
   'get_screen', 'get_menu', 'search_menu', 'get_item_details', 'recommend_items', 'navigate', 'select_item', 'select_option',
   'add_to_cart', 'remove_from_cart', 'update_quantity', 'modify_cart_item', 'go_back', 'open_cart', 'request_confirmation',
-  'cancel_action', 'end_assistance',
+  'cancel_action', 'end_assistance', 'press_button',
 ]);
 const ORDER_STATUSES: OrderStatus[] = ['pending_payment', 'paid', 'preparing', 'completed', 'cancelled'];
 

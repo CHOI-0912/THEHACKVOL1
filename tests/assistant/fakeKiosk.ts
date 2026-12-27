@@ -69,7 +69,7 @@ export class FakeKiosk implements KioskPort {
       case 'options': return [...ids, 'draft-qty-plus', 'draft-qty-minus', 'options-done', ...(this.menu.find((m) => m.id === d?.itemId)?.options ?? []).map((o) => `option-${o.id}`)];
       case 'cart': return [...ids, ...cartIds, ...(this.cart.length ? ['order-button'] : [])];
       case 'confirm': return [...ids, 'mode-takeOut', 'mode-eatIn', 'confirm-edit', ...(this.diningChosen ? ['confirm-yes'] : [])];
-      case 'payMethod': return [...ids, 'pay-card', 'pay-check', 'pay-easy', 'pay-cash'];
+      case 'payMethod': return [...ids, 'pay-card', 'pay-easy', 'pay-cash'];
       case 'payment': return ['pay-test-complete', 'virtual-fail', 'virtual-cancel'];
       default: return [];
     }

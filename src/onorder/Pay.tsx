@@ -45,7 +45,7 @@ export default function Pay({ large, reducedMotion, onBack, onResult, busy, erro
   return (
     <section className="on-pay" data-large={large} aria-labelledby="on-pay-title">
       <div className="on-pay-main">
-        <h1 id="on-pay-title">{easy ? '간편결제' : method === 'check' ? '체크카드 결제' : '신용카드 결제'}</h1>
+        <h1 id="on-pay-title">{easy ? '간편결제' : '카드 결제'}</h1>
         <div className="on-pay-total">
           결제 금액
           <strong>{available ? cartTotal(cart, menu).toLocaleString('ko-KR') + '원' : '메뉴 확인 필요'}</strong>
