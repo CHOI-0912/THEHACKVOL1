@@ -283,23 +283,6 @@ export async function createApp(options: AppOptions = {}) {
 
   // ---------- AI 안내원 ----------
   // 모델이 누를 버튼(data-action-id)을 JSON으로 출력한다. 서버가 검증한 뒤에 키오스크에 전달한다.
-  // 시연용 예시 주문(녹음된 발화)을 저장한다. 로컬 개발 서버에서만 동작하며, public/example/example.json에 기록해서 함께 배포할 수 있게 한다.
-  api.post('/dev/example', async (req, res) => {
-    if (process.env.VERCEL || process.env.NODE_ENV === 'production') throw new HttpError(404, '개발 서버에서만 사용할 수 있습니다.');
-    const steps = Array.isArray(req.body?.steps) ? req.body.steps : [];
-    const clean = steps
-      .filter((s: any) => typeof s?.text === 'string' && typeof s?.audio === 'string' && s.audio.startsWith('data:audio/wav;base64,'))
-      .slice(0, 30)
-      .map((s: any) => ({ text: s.text.slice(0, 500), audio: s.audio }));
-    if (!clean.length) throw new HttpError(400, 'steps가 필요합니다.');
-    const fs = await import('node:fs');
-    const path = await import('node:path');
-    const dir = path.resolve(process.cwd(), 'public/example');
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'example.json'), JSON.stringify({ steps: clean }));
-    res.json({ ok: true, steps: clean.length });
-  });
-
   api.post('/stores/:id/assistant/plan', async (req, res) => {
     const found = getStore(req.params.id);
     if (!env.OPENAI_API_KEY) return res.status(503).json({ demo: true, message: 'OPENAI_API_KEY가 설정되지 않아서 데모 mode로 동작합니다.' });

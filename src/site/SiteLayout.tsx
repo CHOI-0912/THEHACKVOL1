@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { Plan } from '@shared/types';
 import { api, useAuth, won } from '@/lib/api';
 
-// 서버에 연결할 수 없을 때 요금제 화면에 표시하는 기본 요금표. 값은 서비스 명세에 기재된 임시 예시 가격이다.
-export const FALLBACK_PLANS: Plan[] = [
-  { id: 'free', name: 'Free', monthlyPrice: 0, maxKiosks: 1, aiMinutesPerMonth: 0, features: ['데모 키오스크 1대', '제한된 AI 체험'] },
-  { id: 'standard', name: 'Standard', monthlyPrice: 49000, maxKiosks: 1, aiMinutesPerMonth: 0, features: ['매장 1개', '키오스크 1대', '기본 AI 안내', '기본 주문 분석'] },
-  { id: 'pro', name: 'Pro', monthlyPrice: 149000, maxKiosks: 5, aiMinutesPerMonth: 0, features: ['키오스크 최대 5대', '고급 접근성 분석', '캐릭터 및 브랜드 설정', '확장된 AI 사용량'] },
-  { id: 'enterprise', name: 'Enterprise', monthlyPrice: null, maxKiosks: 0, aiMinutesPerMonth: 0, features: ['프랜차이즈 지원', '다중 매장 관리', '맞춤형 연동'] },
+// 구독은 그로블(Groble)의 TalKiosk 판매 페이지에서 판매한다. 이용권의 이름과 가격은 그 판매 페이지의 선택지와 같다.
+export const GROBLE_URL = 'https://www.groble.im/products/3ijd5d';
+export const GROBLE_PASSES = [
+  { name: 'TalKiosk - 1개월 이용권', price: 1000 },
+  { name: 'TalKiosk - 3개월 이용권', price: 2500 },
+  { name: 'TalKiosk - 6개월 이용권', price: 4000 },
+  { name: 'TalKiosk - 12개월 이용권', price: 7000 },
 ];
 
 export function useDemoAdmin() {
@@ -37,9 +37,9 @@ export function SiteLayout({ children }: { children: ReactNode }) {
             <a href="/#features" className="hidden hover:text-brand-red sm:inline">
               핵심 기능
             </a>
-            <Link to="/pricing" className="hover:text-brand-red">
+            <a href={GROBLE_URL} target="_blank" rel="noopener noreferrer" className="hover:text-brand-red">
               요금제
-            </Link>
+            </a>
             <Link to="/demo" className="hover:text-brand-red">
               키오스크 체험
             </Link>
@@ -74,28 +74,16 @@ export function SiteLayout({ children }: { children: ReactNode }) {
   );
 }
 
-export function PlanCards({ plans, onSelect }: { plans: Plan[]; onSelect: (p: Plan) => void }) {
+export function PassCards() {
   return (
     <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-      {plans.map((p) => (
-        <div key={p.id} className={`flex flex-col rounded-2xl border p-6 ${p.id === 'pro' ? 'border-brand-red shadow-lg' : 'border-gray-200'}`}>
+      {GROBLE_PASSES.map((p) => (
+        <div key={p.name} className="flex flex-col rounded-2xl border border-gray-200 p-6">
           <div className="text-lg font-bold text-navy">{p.name}</div>
-          <div className="mt-2 text-3xl font-extrabold">
-            {p.monthlyPrice === null ? '별도 문의' : won(p.monthlyPrice)}
-            {p.monthlyPrice !== null && <span className="text-sm font-medium text-gray-500"> / 월</span>}
-          </div>
-          <ul className="mt-4 flex-1 space-y-2 text-sm text-gray-700">
-            {p.features.map((f) => (
-              <li key={f} className="flex gap-2">
-                <span className="text-brand-red">✓</span>
-                {f}
-              </li>
-            ))}
-          </ul>
-          {/* 유료 요금제와 도입 문의는 그로블 판매 페이지에서 진행한다. */}
-          <button onClick={() => (p.monthlyPrice === 0 ? onSelect(p) : window.open('https://www.groble.im/products/3ijd5d', '_blank', 'noopener'))} className={`mt-6 rounded-lg px-4 py-2.5 text-sm font-bold ${p.id === 'pro' ? 'bg-brand-red text-white' : 'bg-navy text-white'}`}>
-            {p.monthlyPrice === null ? '도입 문의' : p.monthlyPrice === 0 ? '무료로 시작하기' : '그로블에서 구독하기'}
-          </button>
+          <div className="mt-2 flex-1 text-3xl font-extrabold">{won(p.price)}</div>
+          <a href={GROBLE_URL} target="_blank" rel="noopener noreferrer" className="mt-6 rounded-lg bg-navy px-4 py-2.5 text-center text-sm font-bold text-white">
+            그로블에서 결제
+          </a>
         </div>
       ))}
     </div>

@@ -5,7 +5,6 @@ import { DEMO_STORE_ID } from '@shared/types';
 const KioskApp = lazy(() => import('./onorder/Kiosk'));
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 const HomePage = lazy(() => import('./site/HomePage'));
-const PricingPage = lazy(() => import('./site/PricingPage'));
 const LoginPage = lazy(() => import('./site/LoginPage'));
 const SignupPage = lazy(() => import('./site/SignupPage'));
 const PlatformPage = lazy(() => import('./site/PlatformPage'));
@@ -24,7 +23,6 @@ export default function App() {
         <Route path="/kiosk/:storeId" element={<StoreKiosk />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
-        <Route path="/pricing" element={<PricingPage />} />
         <Route path="/admin/*" element={<AdminApp />} />
         <Route path="/platform" element={<PlatformPage />} />
       </Routes>

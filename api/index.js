@@ -2092,18 +2092,6 @@ async function createApp(options = {}) {
     persist();
     res.json(order);
   });
-  api.post("/dev/example", async (req, res) => {
-    if (process.env.VERCEL || process.env.NODE_ENV === "production") throw new HttpError(404, "\uAC1C\uBC1C \uC11C\uBC84\uC5D0\uC11C\uB9CC \uC0AC\uC6A9\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.");
-    const steps = Array.isArray(req.body?.steps) ? req.body.steps : [];
-    const clean = steps.filter((s) => typeof s?.text === "string" && typeof s?.audio === "string" && s.audio.startsWith("data:audio/wav;base64,")).slice(0, 30).map((s) => ({ text: s.text.slice(0, 500), audio: s.audio }));
-    if (!clean.length) throw new HttpError(400, "steps\uAC00 \uD544\uC694\uD569\uB2C8\uB2E4.");
-    const fs2 = await import("node:fs");
-    const path2 = await import("node:path");
-    const dir = path2.resolve(process.cwd(), "public/example");
-    fs2.mkdirSync(dir, { recursive: true });
-    fs2.writeFileSync(path2.join(dir, "example.json"), JSON.stringify({ steps: clean }));
-    res.json({ ok: true, steps: clean.length });
-  });
   api.post("/stores/:id/assistant/plan", async (req, res) => {
     const found = getStore(req.params.id);
     if (!env.OPENAI_API_KEY) return res.status(503).json({ demo: true, message: "OPENAI_API_KEY\uAC00 \uC124\uC815\uB418\uC9C0 \uC54A\uC544\uC11C \uB370\uBAA8 mode\uB85C \uB3D9\uC791\uD569\uB2C8\uB2E4." });

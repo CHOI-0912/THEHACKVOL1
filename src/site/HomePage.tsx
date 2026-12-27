@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Accessibility, BarChart3, HandHelping, Mic, MousePointerClick } from 'lucide-react';
-import { PricingSection } from './PricingPage';
-import { SiteLayout, useDemoAdmin } from './SiteLayout';
+import { PassCards, SiteLayout, useDemoAdmin } from './SiteLayout';
 
 const FEATURES = [
   { icon: Mic, title: '실시간 음성 주문', text: '매장 직원에게 말하듯이 주문하면 됩니다. 안내원이 말하는 도중에도 끼어들어서 주문을 바꿀 수 있습니다.' },
@@ -13,12 +12,12 @@ const FEATURES = [
 ];
 
 const FAQ = [
-  { q: '기존 키오스크를 교체해야 하나요?', a: 'TalKiosk는 웹 브라우저에서 동작하는 키오스크 화면입니다. 현재 버전은 브라우저를 실행할 수 있는 세로형 화면 기기를 기준으로 제작되었으며, 기존 키오스크 장비나 POS와의 연동은 Enterprise 요금제에서 별도로 협의해야 합니다.' },
+  { q: '기존 키오스크를 교체해야 하나요?', a: 'TalKiosk는 웹 브라우저에서 동작하는 키오스크 화면입니다. 현재 버전은 브라우저를 실행할 수 있는 세로형 화면 기기를 기준으로 제작되었으며, 기존 키오스크 장비나 POS와의 연동은 별도로 협의해야 합니다.' },
   { q: '손님의 음성이 저장되나요?', a: '손님의 원본 음성은 기본적으로 저장하지 않습니다. 분석에는 화면 이동과 버튼 입력 같은 익명 행동 기록만 사용하며, 주문이 끝나면 대화 내용과 마이크 연결을 정리합니다.' },
   { q: 'AI가 마음대로 결제하지는 않나요?', a: 'AI 안내원에게는 결제를 승인하는 권한이 없습니다. 결제 화면으로 넘어가기 전에 반드시 주문 내용을 보여 주고, 손님이 직접 확인해야만 다음 단계로 진행됩니다.' },
   { q: '음성 주문을 원하지 않는 손님은 어떻게 하나요?', a: '기본 화면은 일반 키오스크와 동일하게 터치로 동작합니다. 도움 기능은 손님이 원할 때에만 켜지며, 도움을 받는 중에도 언제든지 직접 터치할 수 있습니다.' },
   { q: '인터넷 연결이 끊기면 어떻게 되나요?', a: 'AI 연결이 끊기더라도 장바구니는 그대로 유지되며, 터치 주문을 계속할 수 있습니다.' },
-  { q: 'AI 사용량에 제한이 있나요?', a: '요금제마다 AI 사용량 한도가 있습니다. 한도는 관리자 설정에서 확인할 수 있으며, 무제한 사용은 보장하지 않습니다.' },
+  { q: 'AI 사용량에 제한이 있나요?', a: 'AI 사용량에는 한도가 있습니다. 한도는 관리자 설정에서 확인할 수 있으며, 무제한 사용은 보장하지 않습니다.' },
 ];
 
 function KioskFrame() {
@@ -169,7 +168,8 @@ export default function HomePage() {
       <section id="pricing" className="mx-auto max-w-6xl px-5 py-16">
         <h2 className="text-center text-3xl font-extrabold text-navy">요금제</h2>
         <div className="mt-10">
-          <PricingSection />
+          <PassCards />
+          <p className="mt-6 text-center text-xs text-gray-500">구독 결제는 그로블(Groble)의 TalKiosk 판매 페이지에서 진행됩니다.</p>
         </div>
       </section>
 
@@ -201,9 +201,6 @@ export default function HomePage() {
           <a href="https://www.groble.im/products/3ijd5d" target="_blank" rel="noopener noreferrer" className="rounded-xl bg-brand-red px-8 py-4 text-lg font-bold text-white">
             도입 문의 및 구독 신청
           </a>
-          <Link to="/pricing" className="rounded-xl border-2 border-navy px-8 py-4 text-lg font-bold text-navy">
-            요금제 자세히 보기
-          </Link>
         </div>
         <p className="mt-4 text-xs text-gray-500">도입 문의와 구독 결제는 그로블(Groble)의 TalKiosk 판매 페이지에서 진행됩니다.</p>
       </section>
