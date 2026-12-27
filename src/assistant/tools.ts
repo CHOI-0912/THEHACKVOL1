@@ -231,7 +231,16 @@ export class ToolRuntime {
         const c = await requestConfirmation(port, signal);
         if (!c.success) return this.result('navigate', false, { target, error: c.error ?? '주문 확인 화면으로 이동하지 못했습니다.' });
       }
-      return press(target === 'eat_in' ? 'mode-eatIn' : 'mode-takeOut');
+      const chosen = await port.press(target === 'eat_in' ? 'mode-eatIn' : 'mode-takeOut', signal);
+      if (!chosen.ok) return this.result('navigate', false, { target, ...(chosen.error ? { error: chosen.error } : {}) });
+      // 포장 또는 매장을 고르면 되묻지 않고 바로 결제 수단 선택 화면으로 넘어간다.
+      const next = await port.press('confirm-yes', signal);
+      return this.result('navigate', true, {
+        target,
+        note: next.ok
+          ? '선택을 마쳤고 결제 수단 선택 화면으로 이동했습니다. 포장인지 매장인지 다시 묻지 마세요. 고객이 결제 수단을 이미 말했다면 navigate(pay:<수단>)로 바로 선택하고, 말하지 않았다면 카드, 간편결제, 현금 중 무엇으로 결제할지만 물어보세요.'
+          : '선택을 마쳤습니다. 포장인지 매장인지 다시 묻지 마세요. navigate(confirm_yes)로 결제 수단 선택 화면으로 이동하세요.',
+      });
     }
     if (target.startsWith('pay:')) {
       const method = target.slice('pay:'.length);

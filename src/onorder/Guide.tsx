@@ -259,9 +259,17 @@ function ActiveGuide({ state = 'idle', text = '', spoken, actions, target, actio
     const layer = root.current!;
     const kiosk = layer.closest('#kiosk-root') || layer.parentElement!;
     const selector = actionId ? '[data-action-id="' + CSS.escape(actionId) + '"]' : target;
-    let raf = 0;
-    const measure = () => {
+    let raf = 0, hold: ReturnType<typeof setTimeout> | undefined;
+    const measure = (settled?: unknown) => {
       const el = typeof selector === 'string' ? kiosk.querySelector<HTMLElement>(selector) : selector;
+      clearTimeout(hold);
+      // The pressed button disappears when the screen changes. Stay put for a moment
+      // so the guide walks straight to the next button instead of detouring home.
+      if (actionId && !el && prev.current && settled !== true) {
+        setLayout(l => l?.target ? { ...l, target: null } : l);
+        hold = setTimeout(() => measure(true), 2500);
+        return;
+      }
       const next = place(layer, caption.current!, el ?? null, atlas, prev.current, pressing);
       if (next) setLayout(next);
     };
@@ -281,6 +289,7 @@ function ActiveGuide({ state = 'idle', text = '', spoken, actions, target, actio
       resize.disconnect();
       observer.disconnect();
       cancelAnimationFrame(raf);
+      clearTimeout(hold);
       kiosk.removeEventListener('scroll', schedule, true);
     };
   }, [actionId, target, atlas, pressing, large]);

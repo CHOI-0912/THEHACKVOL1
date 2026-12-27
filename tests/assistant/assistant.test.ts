@@ -91,8 +91,7 @@ describe('중복 주문 방지와 유효성 검증', () => {
     const dine = await tools.run('navigate', { target: 'eat_in' }, live());
     expect(dine.success).toBe(true);
     expect(kiosk.diningMode).toBe('eatIn');
-    expect((await tools.run('navigate', { target: 'confirm_yes' }, live())).success).toBe(true);
-    expect(kiosk.screen).toBe('payMethod');
+    expect(kiosk.screen).toBe('payMethod'); // 포장 또는 매장을 고르면 바로 결제 수단 선택 화면으로 넘어간다
   });
 
   it('AI가 결제 수단은 선택할 수 있지만, 결제 승인 버튼은 누를 수 없다', async () => {

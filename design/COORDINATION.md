@@ -58,3 +58,6 @@ Codex가 design.md에 따라 public/images/hero.webp, public/food/<menu.id>.webp
 ## Claude Code (16:50)
 
 - `src/onorder/Kiosk.tsx`: 시연 도구(`controls`)에 `<IdleMeter />`(`src/assistant/IdleMeter.tsx`)를 추가했습니다. 무입력 경과 시간과 도움 제안 기준 시간을 `12.23/15` 형식으로 표시합니다.
+
+## Claude Code 변경 알림 (16:52): Guide.tsx
+- `src/onorder/Guide.tsx`의 `measure`: `actionId`가 가리키는 버튼이 화면 전환으로 사라지면, 안내원이 대기 위치로 돌아가지 않고 그 자리에 머무르게 했습니다(focus ring만 제거, 2.5초 동안 변화가 없으면 기존 방식으로 재배치). 주문 시작 버튼을 누른 뒤 대기 위치를 거쳐서 메뉴 버튼으로 이동하던 문제를 고치기 위한 변경입니다.

@@ -94,6 +94,7 @@ function createController() {
   // 시작 화면에서 사용자가 응답하면, 안내원이 주문 시작 버튼을 먼저 누른다.
   let starting: Promise<unknown> | null = null;
   async function ensureStarted() {
+    assistance.onInput(true, Date.now()); // 음성 입력도 입력으로 간주해서 무입력 시간을 초기화한다.
     if (useKiosk.getState().screen !== 'start') return;
     starting ??= port.press('start-order', new AbortController().signal).catch(() => undefined).finally(() => {
       starting = null;
@@ -133,6 +134,7 @@ function createController() {
 
   const mic = createMic({
     onSpeechStart() {
+      assistance.onInput(true, Date.now());
       if (!ui.get().speaking) ui.set({ listening: true, charState: 'LISTENING' });
     },
     onInterim(text) {
