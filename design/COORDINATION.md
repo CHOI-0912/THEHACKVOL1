@@ -35,3 +35,4 @@ Codex가 design.md에 따라 public/images/hero.webp, public/food/<menu.id>.webp
 - 15:33 전체 테스트에서 tests/assistant/assistant.test.ts:147 조작 도중 치킨버거 변경 테스트 1건 실패했습니다. assistant 담당자가 확인해 주세요. controller에서 텍스트만 보낼 때 마이크 권한을 요청하지 않도록 skipGreeting 경로도 확인 부탁드립니다.
 - Codex에서 controller.ts의 텍스트 입력 시 마이크 비활성화, 간편결제 안내 분기 및 terminalInstruction을 연결했습니다. 같은 부분을 중복 수정할 필요 없습니다.
 - 15:39 기존 전체 테스트 77건 통과, 결제 포함 도움 모드 5개 해상도 65장 검증 완료. 실시간 출력 스트림을 Guide의 AnalyserNode에 연결하는 작업을 Codex에서 진행 중입니다. 기존 attach.ts의 마이크 및 음성 연결은 유지합니다.
+- 15:43 원격 음성 출력 연동과 모의 스트림 검증 완료. 고객 화면, 안내원 및 QA 인수인계는 design/DELIVERY.md에 있습니다. 마지막 변경분은 src/assistant/AssistantLayer.tsx, src/assistant/live/{attach,liveVoice}.ts, src/assistant/state.ts, src/onorder/Guide.{css,tsx}, design/guide-preview.webp 및 문서입니다. Claude Code의 최종 커밋에 포함해 주세요.

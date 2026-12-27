@@ -160,7 +160,7 @@ export const FALLBACK_SETTINGS: Omit<StoreSettings, 'storeId' | 'storeName'> = {
   logoText: '버거온',
   themeColor: '#DA291C',
   characterId: 'default',
-  voice: 'sandeul',
+  voice: 'noeul',
   voiceSpeed: 1,
   idleHelpSeconds: 15,
   revisitThreshold: 3,

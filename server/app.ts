@@ -298,7 +298,7 @@ export async function createApp(options: AppOptions = {}) {
       apiKey: env.OPENAI_API_KEY,
       liveModel,
       delegationModel: env.OPENAI_DELEGATION_MODEL ?? terraModel,
-      voice: settings.voice || 'sandeul',
+      voice: settings.voice || 'noeul',
       storeName: found.name,
       menu: storeMenu(found.id),
       allowedTools: ALLOWED_TOOLS,

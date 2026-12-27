@@ -245,7 +245,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   logoText: 'ON BURGER',
   themeColor: '#DA291C',
   characterId: 'default',
-  voice: 'sandeul',
+  voice: 'noeul',
   voiceSpeed: 1,
   idleHelpSeconds: 15,
   revisitThreshold: 3,
