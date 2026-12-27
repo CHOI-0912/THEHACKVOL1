@@ -7,10 +7,15 @@ import type { MenuItem } from '../../shared/types';
 let guide: string | null = null;
 function loadGuide(): string {
   if (guide === null) {
-    try {
-      guide = readFileSync(fileURLToPath(new URL('./knowledge.md', import.meta.url)), 'utf8');
-    } catch {
-      guide = '';
+    guide = '';
+    // 배포용 bundle에서는 이 파일의 위치가 달라지므로, 프로젝트 루트를 기준으로 한 경로도 시도한다.
+    for (const file of [fileURLToPath(new URL('./knowledge.md', import.meta.url)), `${process.cwd()}/server/ai/knowledge.md`]) {
+      try {
+        guide = readFileSync(file, 'utf8');
+        break;
+      } catch {
+        /* 다음 경로를 시도한다 */
+      }
     }
   }
   return guide;

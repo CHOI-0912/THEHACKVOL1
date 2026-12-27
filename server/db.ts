@@ -215,8 +215,7 @@ function fallbackMenu(): MenuItem[] {
 let usedFallbackMenu = false;
 async function loadMenuSeed(): Promise<{ menu: MenuItem[]; categories: Category[]; settings: Partial<StoreSettings> }> {
   try {
-    const modulePath = '../shared/menu-seed';
-    const mod = await import(/* @vite-ignore */ modulePath);
+    const mod: any = await import('../shared/menu-seed'); // 경로를 직접 적어야 배포용 bundle에 포함된다
     const menu: MenuItem[] = mod.SEED_MENU ?? mod.default ?? [];
     if (menu.length > 0) {
       return { menu, categories: mod.SEED_CATEGORIES ?? defaultCategories(), settings: mod.DEFAULT_SETTINGS ?? {} };
