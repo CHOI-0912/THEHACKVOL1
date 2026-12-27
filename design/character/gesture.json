@@ -1,0 +1,278 @@
+{
+  "greeting": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.266
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": [
+      0.382,
+      0.281
+    ],
+    "direction": null
+  },
+  "smile": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.266
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": [
+      0.515,
+      0.579
+    ],
+    "direction": null
+  },
+  "listening": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.501,
+      0.265
+    ],
+    "bubble": [
+      0.591,
+      0.214
+    ],
+    "fingertip": [
+      0.401,
+      0.258
+    ],
+    "direction": null
+  },
+  "thinking": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.493,
+      0.256
+    ],
+    "bubble": [
+      0.582,
+      0.205
+    ],
+    "fingertip": [
+      0.502,
+      0.316
+    ],
+    "direction": null
+  },
+  "walk_left_01": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.471,
+      0.271
+    ],
+    "bubble": [
+      0.563,
+      0.218
+    ],
+    "fingertip": [
+      0.321,
+      0.54
+    ],
+    "direction": "left"
+  },
+  "walk_left_02": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.472,
+      0.271
+    ],
+    "bubble": [
+      0.564,
+      0.218
+    ],
+    "fingertip": [
+      0.581,
+      0.647
+    ],
+    "direction": "left"
+  },
+  "walk_right_01": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.528,
+      0.269
+    ],
+    "bubble": [
+      0.62,
+      0.216
+    ],
+    "fingertip": [
+      0.668,
+      0.535
+    ],
+    "direction": "right"
+  },
+  "walk_right_02": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.533,
+      0.27
+    ],
+    "bubble": [
+      0.624,
+      0.217
+    ],
+    "fingertip": [
+      0.435,
+      0.646
+    ],
+    "direction": "right"
+  },
+  "confused": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.499,
+      0.269
+    ],
+    "bubble": [
+      0.589,
+      0.217
+    ],
+    "fingertip": [
+      0.677,
+      0.366
+    ],
+    "direction": null
+  },
+  "confirm": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.268
+    ],
+    "bubble": [
+      0.588,
+      0.217
+    ],
+    "fingertip": [
+      0.409,
+      0.329
+    ],
+    "direction": null
+  },
+  "success": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.499,
+      0.269
+    ],
+    "bubble": [
+      0.589,
+      0.217
+    ],
+    "fingertip": [
+      0.403,
+      0.345
+    ],
+    "direction": null
+  },
+  "goodbye": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.499,
+      0.269
+    ],
+    "bubble": [
+      0.589,
+      0.217
+    ],
+    "fingertip": [
+      0.625,
+      0.302
+    ],
+    "direction": null
+  }
+}

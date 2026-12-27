@@ -1,0 +1,142 @@
+{
+  "idle_01": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": null,
+    "direction": null
+  },
+  "idle_02": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": null,
+    "direction": null
+  },
+  "blink": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": null,
+    "direction": null
+  },
+  "talk_closed": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": null,
+    "direction": null
+  },
+  "talk_small": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": null,
+    "direction": null
+  },
+  "talk_medium": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": null,
+    "direction": null
+  },
+  "talk_open": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": null,
+    "direction": null
+  }
+}
