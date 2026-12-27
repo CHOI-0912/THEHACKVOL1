@@ -100,7 +100,7 @@ function place(root: HTMLElement, caption: HTMLElement, el: HTMLElement | null,
   if (!target && lane) {
     const size = Math.min(normal, (lane.h - gap) / .82);
     const y = lane.y + lane.h / 2 - size * .53;
-    const x = Math.min(w - size * .69 - gap, (w + bw + gap - size * .68) / 2);
+    const x = w - size * .69 - gap * 2;
     const bubble = { x: x + size * .34 - bw - gap, y: lane.y + (lane.h - bh) / 2, w: bw, h: bh };
     const tailOffset = clamp(y + size * .27 - bubble.y, gap * 2, bh - gap * 2);
     return { x, y, size, pose: 'idle_01', contact: [0, 0] as Point, bubble, tail: 'right', tailOffset, target };
@@ -333,7 +333,8 @@ function ActiveGuide({ state = 'idle', text = '', actions, target, actionId, aud
     return () => clearTimeout(timer);
   }, [state, walking, reduced, !!layout?.target]);
 
-  const pose = walking ? frame : layout?.target ? layout.pose : speaking ? mouth :
+  const gesturing = state === 'greeting' || state === 'success' || state === 'confirm' || state === 'goodbye';
+  const pose = walking ? frame : layout?.target ? layout.pose : gesturing ? state : speaking ? mouth :
     state === 'idle' || state === 'press' || state === 'point' ? frame : state;
   const ring = layout?.target;
   const translate = (x: number, y: number) => 'translate3d(' + x + 'px,' + y + 'px,0)';
@@ -341,6 +342,7 @@ function ActiveGuide({ state = 'idle', text = '', actions, target, actionId, aud
     <div ref={root} className="on-guide" data-reduced={!!reduced} data-large={!!large}
       data-menu-target={actionId?.startsWith('item-') || undefined}
       data-targeting={!!(actionId || target)}
+      data-help-target={actionId === 'help-button' || undefined}
       data-terminal={!!text && target === '[data-terminal-slot]' || undefined}
       data-state={walking ? 'walking' : ring ? 'pointing' : state}>
       {ring && <div className="on-guide__focus" style={{ transform: translate(ring.x, ring.y), width: ring.w, height: ring.h }} />}
@@ -352,7 +354,7 @@ function ActiveGuide({ state = 'idle', text = '', actions, target, actionId, aud
           const img = event.currentTarget;
           if (!img.src.endsWith('/idle_01.webp')) img.src = url('idle_01');
         }} />
-        {speaking && ring && !walking && <img alt="" className="on-guide__mouth" draggable={false} src={url(mouth)} />}
+        {speaking && (ring || gesturing) && !walking && <img alt="" className="on-guide__mouth" draggable={false} src={url(mouth)} />}
       </div>}
       {pressed && ring && layout && <div className="on-guide__pulse" style={{ left: layout.contact[0], top: layout.contact[1] }} />}
       <div className="on-guide__caption" ref={caption} role="status" aria-live="polite"

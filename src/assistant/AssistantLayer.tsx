@@ -25,6 +25,7 @@ export default function AssistantLayer() {
   const bubble = useAssistant((s) => s.bubble);
   const speaking = useAssistant((s) => s.speaking);
   const mouthLevel = useAssistant((s) => s.mouthLevel);
+  const liveOutput = useAssistant((s) => s.liveOutput);
   const listening = useAssistant((s) => s.listening);
 
   useEffect(() => getAssistant().start(), []);
@@ -50,7 +51,8 @@ export default function AssistantLayer() {
         actionId={actionId ?? undefined}
         target={actionId ? undefined : targetSelector}
         speaking={speaking}
-        level={speaking ? mouthLevel : undefined}
+        audio={liveOutput}
+        level={speaking && !liveOutput ? mouthLevel : undefined}
         large={large}
         reducedMotion={reducedMotion}
         onPress={onPress}

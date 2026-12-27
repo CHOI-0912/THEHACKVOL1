@@ -30,7 +30,7 @@ export function attachLiveVoice(): () => void {
   let userSegmentTimer: ReturnType<typeof setTimeout> | undefined;
   let userSegment = '';
   let assistantSegment = '';
-  let mouthTimer: ReturnType<typeof setInterval> | undefined;
+  let liveSpeaking = false;
   let contextTimer: ReturnType<typeof setTimeout> | undefined;
   let contextCause: 'user' | 'ai' = 'ai';
   let runningTools = 0;
@@ -49,12 +49,10 @@ export function attachLiveVoice(): () => void {
   };
 
   const setMouth = (speaking: boolean) => {
-    clearInterval(mouthTimer);
+    liveSpeaking = speaking;
     if (speaking) {
-      const levels = [0.15, 0.6, 0.3, 0.75, 0.2, 0.45];
-      let i = 0;
-      mouthTimer = setInterval(() => ui.set({ mouthLevel: levels[i++ % levels.length] }), 110);
-      ui.set({ speaking: true, ...(['IDLE', 'LISTENING', 'THINKING'].includes(ui.get().charState) && !ui.get().busy ? { charState: 'SPEAKING' as const } : {}) });
+      // Guide measures the remote playback stream. Without audible output keep the lips closed.
+      ui.set({ speaking: true, mouthLevel: 0, ...(['IDLE', 'LISTENING', 'THINKING'].includes(ui.get().charState) && !ui.get().busy ? { charState: 'SPEAKING' as const } : {}) });
     } else {
       if (assistantSegment.trim()) ui.push('aiLog', assistantSegment.trim());
       assistantSegment = '';
@@ -66,7 +64,8 @@ export function attachLiveVoice(): () => void {
     const closing = live;
     live = null;
     setSpeechOverride(null);
-    clearInterval(mouthTimer);
+    if (liveSpeaking) setMouth(false);
+    if (ui.get().liveOutput) ui.set({ liveOutput: null });
     clearTimeout(userSegmentTimer);
     clearTimeout(contextTimer);
     if (closing) void closing.close();
@@ -113,10 +112,16 @@ export function attachLiveVoice(): () => void {
         }, 1300);
       },
       onAssistantTranscript: (text) => {
+        if (live !== voice) return;
         assistantSegment = text;
         ui.set({ bubble: text });
       },
-      onAssistantSpeaking: setMouth,
+      onOutputStream: (liveOutput) => {
+        if (live === voice) ui.set({ liveOutput });
+      },
+      onAssistantSpeaking: (speaking) => {
+        if (live === voice) setMouth(speaking);
+      },
       onLatency: (ms) => ui.set({ voiceLatencyMs: ms }),
       onUsage: (next) => {
         usage = next;
@@ -124,6 +129,8 @@ export function attachLiveVoice(): () => void {
         if (next.final) reportUsage(next);
       },
       onStateChange: (state, detail) => {
+        if (live !== voice) return;
+        if (liveSpeaking && (state === 'reconnecting' || state === 'closed' || state === 'error')) setMouth(false);
         if (detail?.model || detail?.delegationModel) models = [detail.model, detail.delegationModel].filter(Boolean).join(' → ') || models;
         if (state === 'connecting') status('GPT-Live 연결 중');
         else if (state === 'connected') {

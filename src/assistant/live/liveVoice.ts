@@ -40,6 +40,7 @@ export interface LiveVoiceOptions {
   onUserInterrupt?: (text: string) => void; // 도구가 실행되는 도중에 고객이 새로 말했을 때
   onLatency?: (ms: number) => void; // 고객의 발화가 끝난 뒤 안내원의 첫 음성까지 걸린 시간
   onAssistantSpeaking?: (speaking: boolean) => void;
+  onOutputStream?: (stream: MediaStream | null) => void;
   onEvent?: (event: unknown) => void; // debug panel용 원본 event
   audioElement?: HTMLAudioElement;
   fetchImpl?: typeof fetch;
@@ -84,6 +85,7 @@ export function createLiveVoice(options: LiveVoiceOptions): LiveVoice {
   let channel: RTCDataChannel | null = null;
   let mic: MediaStream | null = null;
   let audio: HTMLAudioElement | null = options.audioElement ?? null;
+  let output: MediaStream | null = null;
   let coordinator: DelegationCoordinator | null = null;
   let started = false; // session.started를 받았는지
   let finalized = false; // session.closed를 받았는지
@@ -134,6 +136,8 @@ export function createLiveVoice(options: LiveVoiceOptions): LiveVoice {
   };
 
   const releaseMedia = () => {
+    output = null;
+    options.onOutputStream?.(null);
     mic?.getTracks().forEach((track) => track.stop());
     mic = null;
     const closing = channel;
@@ -310,9 +314,19 @@ export function createLiveVoice(options: LiveVoiceOptions): LiveVoice {
       }
       const player = audio;
       connection.addEventListener('track', (event) => {
-        if (attempt !== generation) return;
-        player.srcObject = new MediaStream([event.track]);
-        player.play().catch(() => undefined);
+        if (connection !== peer || userClosed || event.track.kind !== 'audio') return;
+        const stream = new MediaStream([event.track]);
+        player.srcObject = stream;
+        player.play().then(() => {
+          if (player.srcObject !== stream || userClosed || event.track.readyState === 'ended') return;
+          output = stream;
+          options.onOutputStream?.(player.muted ? null : stream);
+          event.track.addEventListener('ended', () => {
+            if (output !== stream) return;
+            output = null;
+            options.onOutputStream?.(null);
+          }, { once: true });
+        }).catch(() => undefined);
       });
       for (const track of mic.getAudioTracks()) {
         track.enabled = !muted;
@@ -477,6 +491,7 @@ export function createLiveVoice(options: LiveVoiceOptions): LiveVoice {
 
     setOutputMuted(next) {
       if (audio) audio.muted = next;
+      options.onOutputStream?.(next ? null : output);
     },
 
     sendContext(summary) {

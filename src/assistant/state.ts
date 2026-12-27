@@ -18,6 +18,7 @@ export interface AssistantUi {
   bubble: string;
   speaking: boolean;
   mouthLevel: number;
+  liveOutput: MediaStream | null;
   listening: boolean;
   busy: boolean;
   micStatus: string;
@@ -33,7 +34,7 @@ export interface AssistantUi {
 
 const initial: AssistantUi = {
   mode: 'off', engine: 'unknown', model: '', apiStatus: '확인 전', charState: 'IDLE', actionId: null, targetSelector: null, pressToken: 0,
-  bubble: '', speaking: false, mouthLevel: 0, listening: false, busy: false, micStatus: '꺼짐',
+  bubble: '', speaking: false, mouthLevel: 0, liveOutput: null, listening: false, busy: false, micStatus: '꺼짐',
   queue: [], userLog: [], aiLog: [], toolLog: [], planLog: [], activeSince: null, lastError: null, voiceLatencyMs: null,
 };
 

@@ -89,6 +89,9 @@
 .on-frame:has(.on-guide) .on-choices .oc-meals button { min-height: 21cqh; }
 .on-frame:has(.on-guide) .on-choices .oc-meals img { height: min(32cqw, 17cqh); }
 .on-frame:has(.on-guide) .on-choices .oc-heading { margin: 1.75cqh 0; }
+.on-frame:has(.on-guide) .on-choices .oc-grid img { height: min(19cqw, 10cqh); }
+.on-frame:has(.on-guide[data-help-target]) .om-actions { padding-right: 33cqw; }
+.on-frame:has(.on-guide[data-help-target]) .om-basket .om-empty { visibility: hidden; }
 .on-frame:has(.on-choices, .on-review, .on-menu) .on-guide__caption { max-width: 70cqw; }
 .on-guide__caption[data-tail="dock"] .on-guide__tail { display: none; }
 /* Put payment subtitles in the existing instruction area, above the card animation. */
