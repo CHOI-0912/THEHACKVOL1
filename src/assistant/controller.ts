@@ -98,6 +98,8 @@ function createController() {
     if (useKiosk.getState().screen !== 'start') return;
     starting ??= port.press('start-order', new AbortController().signal).catch(() => undefined).finally(() => {
       starting = null;
+      // 주문 시작하기를 누른 뒤에는 버튼 자리에 머무르지 않고 원래의 대기 위치로 돌아가서 주문을 받는다.
+      if (ui.get().actionId === 'start-order') ui.set({ actionId: null, targetSelector: null });
     });
     await starting;
   }
