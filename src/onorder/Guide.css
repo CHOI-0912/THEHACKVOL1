@@ -108,7 +108,7 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  max-height: 4.14em;
+  max-height: 6.9em; /* 다섯 줄까지 표시해서 인사말의 첫 줄이 잘리지 않게 한다 */
   overflow: hidden;
 }
 .on-guide__lines span { flex-shrink: 0; }
