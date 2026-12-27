@@ -58,7 +58,7 @@ export default function HomePage() {
               <Link to="/demo" className="rounded-xl bg-brand-red px-6 py-3.5 text-lg font-bold text-white shadow hover:bg-red-700">
                 무료 체험하기
               </Link>
-              <a href="#contact" className="rounded-xl border-2 border-navy px-6 py-3.5 text-lg font-bold text-navy hover:bg-navy hover:text-white">
+              <a href="https://www.groble.im/products/3ijd5d" target="_blank" rel="noopener noreferrer" className="rounded-xl border-2 border-navy px-6 py-3.5 text-lg font-bold text-navy hover:bg-navy hover:text-white">
                 도입 문의
               </a>
             </div>
@@ -195,17 +195,17 @@ export default function HomePage() {
       <section id="contact" className="mx-auto max-w-4xl px-5 py-16 text-center">
         <h2 className="text-3xl font-extrabold text-navy">우리 매장에 도입해 보세요</h2>
         <p className="mx-auto mt-3 max-w-2xl text-gray-600">
-          회원가입을 하면 매장이 바로 등록되고, 무료 요금제로 키오스크와 관리자 페이지를 사용해 볼 수 있습니다. 프랜차이즈 도입과 맞춤형 연동은 가입한 뒤에 관리자 페이지의 Enterprise 요금제 항목에서 확인해 주세요.
+          도입 문의와 구독 신청은 그로블(Groble)의 TalKiosk 판매 페이지에서 받고 있습니다. 아래 버튼을 누르면 판매 페이지로 이동합니다.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
-          <Link to="/signup" className="rounded-xl bg-brand-red px-8 py-4 text-lg font-bold text-white">
-            회원가입하고 시작하기
-          </Link>
+          <a href="https://www.groble.im/products/3ijd5d" target="_blank" rel="noopener noreferrer" className="rounded-xl bg-brand-red px-8 py-4 text-lg font-bold text-white">
+            도입 문의 및 구독 신청
+          </a>
           <Link to="/pricing" className="rounded-xl border-2 border-navy px-8 py-4 text-lg font-bold text-navy">
             요금제 자세히 보기
           </Link>
         </div>
-        <p className="mt-4 text-xs text-gray-500">온라인 문의 접수 양식은 아직 준비 중이며, 현재는 회원가입을 통해서만 도입을 시작할 수 있습니다.</p>
+        <p className="mt-4 text-xs text-gray-500">도입 문의와 구독 결제는 그로블(Groble)의 TalKiosk 판매 페이지에서 진행됩니다.</p>
       </section>
     </SiteLayout>
   );

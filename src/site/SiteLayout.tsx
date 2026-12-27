@@ -92,8 +92,9 @@ export function PlanCards({ plans, onSelect }: { plans: Plan[]; onSelect: (p: Pl
               </li>
             ))}
           </ul>
-          <button onClick={() => onSelect(p)} className={`mt-6 rounded-lg px-4 py-2.5 text-sm font-bold ${p.id === 'pro' ? 'bg-brand-red text-white' : 'bg-navy text-white'}`}>
-            {p.monthlyPrice === null ? '도입 문의' : p.monthlyPrice === 0 ? '무료로 시작하기' : '이 요금제로 시작하기'}
+          {/* 유료 요금제와 도입 문의는 그로블 판매 페이지에서 진행한다. */}
+          <button onClick={() => (p.monthlyPrice === 0 ? onSelect(p) : window.open('https://www.groble.im/products/3ijd5d', '_blank', 'noopener'))} className={`mt-6 rounded-lg px-4 py-2.5 text-sm font-bold ${p.id === 'pro' ? 'bg-brand-red text-white' : 'bg-navy text-white'}`}>
+            {p.monthlyPrice === null ? '도입 문의' : p.monthlyPrice === 0 ? '무료로 시작하기' : '그로블에서 구독하기'}
           </button>
         </div>
       ))}
