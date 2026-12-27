@@ -221,6 +221,15 @@ export function createMic(handlers: MicHandlers) {
         return;
       }
       wanted = true;
+      if (rec) {
+        // 이미 켜져 있던 음성 인식이 있으면 정리해서, 같은 말이 두 번 인식되지 않게 한다.
+        rec.onend = null;
+        try {
+          rec.abort();
+        } catch {
+          /* 무시 */
+        }
+      }
       rec = new Ctor() as Recognition;
       rec.lang = 'ko-KR';
       rec.continuous = true;

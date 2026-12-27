@@ -82,13 +82,13 @@ function createController() {
   }
 
   // 안내원이 방금 말한 문장과 두 글자 단위로 절반 이상 겹치면, 스피커 소리가 마이크로 들어온 것으로 본다.
-  function isEcho(text: string): boolean {
+  function isEcho(text: string, threshold = 0.5): boolean {
     const heard = norm(text);
     const said = norm(ui.get().bubble) + norm(ui.get().aiLog[ui.get().aiLog.length - 1] ?? '');
     if (heard.length < 2) return true;
     let hit = 0;
     for (let i = 0; i < heard.length - 1; i++) if (said.includes(heard.slice(i, i + 2))) hit++;
-    return hit / (heard.length - 1) >= 0.5;
+    return hit / (heard.length - 1) >= threshold;
   }
 
   // 시작 화면에서 사용자가 응답하면, 안내원이 주문 시작 버튼을 먼저 누른다.
@@ -136,6 +136,7 @@ function createController() {
       if (!ui.get().speaking) ui.set({ listening: true, charState: 'LISTENING' });
     },
     onInterim(text) {
+      if (ui.get().mode === 'offer') return; // 도움을 제안하는 동안에는 최종 인식 결과만 사용한다.
       // 안내원 자신의 음성이 마이크로 들어온 것이면 무시한다. 음성 인식 결과는 원문과 조금씩 다르므로 비슷한 정도로 판단한다.
       if (ui.get().speaking && isEcho(text)) return;
       if (ui.get().speaking || ui.get().busy) {
@@ -148,6 +149,19 @@ function createController() {
       const last = ui.get().aiLog[ui.get().aiLog.length - 1] ?? '';
       if (norm(last).includes(norm(text)) || norm(ui.get().bubble).includes(norm(text))) return;
       if (ui.get().speaking && isEcho(text)) return;
+      if (ui.get().mode === 'offer') {
+        // 도움 제안에 대한 대답: 거절하면 제안을 닫고, 그 밖의 말은 도움을 요청한 것으로 보고 도움 모드를 시작한다.
+        if (isEcho(text, 0.75)) return; // "도움 주세요"처럼 제안 문구와 일부만 겹치는 대답은 받아들인다.
+        const heard = norm(text);
+        if (/아니|괜찮|됐|필요없|안해|싫/.test(heard)) return dismissOffer();
+        clearTimeout(offerTimer);
+        mic.stop(); // 도움 모드가 시작되면서 음성 인식을 다시 켠다.
+        logEvent('help_accepted', { by: 'voice' });
+        const justAccept = /^(어|네|예|응|그래|좋아|도와|도움|부탁)/.test(heard) && heard.length <= 12;
+        useKiosk.getState().setHelpMode(true);
+        if (!justAccept) void submit(text); // "불고기버거 주세요"처럼 바로 주문을 말한 경우
+        return;
+      }
       void submit(text);
     },
   });
@@ -183,14 +197,17 @@ function createController() {
     logEvent('help_offered', { reason });
     assistance.quiet(Date.now());
     ui.set({ mode: 'offer', charState: 'POINTING', actionId: 'help-button', targetSelector: null });
-    speak(OFFER_TEXT, { log: false }); // 미리 준비한 안내 문구. 마이크는 켜지 않는다.
+    speak(OFFER_TEXT, { log: false }); // 미리 준비한 안내 문구
+    // 도움을 제안한 직후부터 음성 인식을 켜서, 버튼을 누르지 않고 "도와줘"라고 말해도 도움 모드가 시작되게 한다.
+    mic.start();
     clearTimeout(offerTimer);
-    offerTimer = setTimeout(dismissOffer, 9000);
+    offerTimer = setTimeout(dismissOffer, 12000);
   }
 
   function dismissOffer() {
     if (ui.get().mode !== 'offer') return;
     clearTimeout(offerTimer);
+    mic.stop();
     stopSpeaking(true);
     ui.set({ mode: 'off', actionId: null, charState: 'IDLE' });
     assistance.quiet(Date.now());
