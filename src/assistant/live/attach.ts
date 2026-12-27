@@ -90,7 +90,12 @@ export function attachLiveVoice(): () => void {
       if (assistantSegment.trim()) ui.push('aiLog', assistantSegment.trim());
       assistantSegment = '';
       // 안내원의 말이 끝나는 즉시 '듣는 중' 표시를 띄워서, 지금 말해도 된다는 것을 알린다.
-      ui.set({ speaking: false, mouthLevel: 0, ...(!ui.get().busy ? { listening: true, charState: 'LISTENING' as const } : ui.get().charState === 'SPEAKING' ? { charState: 'IDLE' as const } : {}) });
+      // 예외: 말이 끝난 직후에 버튼 조작이 이어지는 경우에는 '듣는 중'을 표시하지 않도록, 잠시 기다린 뒤에 조작 중이 아닐 때에만 띄운다.
+      ui.set({ speaking: false, mouthLevel: 0, ...(ui.get().charState === 'SPEAKING' ? { charState: 'IDLE' as const } : {}) });
+      setTimeout(() => {
+        const s = ui.get();
+        if (live && s.mode === 'active' && !s.busy && !s.speaking && !s.actionId && runningTools === 0 && s.charState === 'IDLE') ui.set({ listening: true, charState: 'LISTENING' });
+      }, 700);
     }
   };
 
@@ -130,7 +135,7 @@ export function attachLiveVoice(): () => void {
       },
       onToolStart: () => {
         runningTools += 1;
-        ui.set({ busy: true, charState: 'THINKING' });
+        ui.set({ busy: true, listening: false, charState: 'THINKING' });
       },
       onToolEnd: () => {
         runningTools = Math.max(0, runningTools - 1);

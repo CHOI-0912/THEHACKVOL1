@@ -48,7 +48,7 @@ function createController() {
   let skipGreeting = false;
 
   const setBusy = (busy: boolean) => {
-    ui.set(busy ? { busy, charState: 'THINKING' } : { busy, actionId: null, queue: [], ...(ui.get().speaking ? {} : { charState: 'IDLE' }) });
+    ui.set(busy ? { busy, listening: false, charState: 'THINKING' } : { busy, actionId: null, queue: [], ...(ui.get().speaking ? {} : { charState: 'IDLE' }) });
   };
   demo.onBusy = setBusy;
   plan.onBusy = setBusy;
