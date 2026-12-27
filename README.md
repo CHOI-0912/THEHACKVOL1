@@ -1,12 +1,15 @@
-# 온오더 (OnOrder)
+# TalKiosk
 
 > 누구나 편하게, 말 한마디로 주문하세요.
 
-노약자와 디지털 취약계층이 키오스크를 쉽게 사용할 수 있도록 돕는 실시간 AI 주문 서비스입니다.
+TalKiosk는 노약자와 디지털 취약계층이 키오스크를 쉽게 사용할 수 있도록 돕는 실시간 AI 주문 서비스입니다. 시연에 사용하는 가상의 햄버거 가게 이름은 "온버거"입니다.
 사용자가 매장 직원과 대화하듯이 주문하면, AI 안내원 "온이"가 키오스크 화면 위를 이동하면서 실제 버튼을 가리키고 누릅니다.
 사용자는 언제든지 직접 터치하거나 안내원의 말을 끊고 주문을 변경할 수 있습니다.
 
 THE HACK VOL.1 VENTURE TRACK B조 출품작입니다.
+
+- 배포 주소: https://talkiosk.vercel.app (키오스크 시연은 https://talkiosk.vercel.app/demo)
+- 판매 페이지(그로블): https://www.groble.im/products/3ijd5d
 
 ## 로컬 실행 방법
 
@@ -35,7 +38,7 @@ npm run dev
 | `OPENAI_TERRA_MODEL` | 누를 버튼을 JSON으로 출력하는 모델 | `gpt-6.1-terra` |
 | `OPENAI_REALTIME_MODEL` | 실시간 음성(WebRTC) 모델 | `gpt-live-1.2` |
 | `OPENAI_TTS_MODEL`, `OPENAI_TTS_VOICE` | 안내원의 음성 합성 | `gpt-4o-mini-tts`, `coral` |
-| `GROBLE_LINK_STANDARD`, `GROBLE_LINK_PRO` | 요금제별 그로블 결제창 link | 모의 결제로 동작 |
+| `GROBLE_LINK_STANDARD`, `GROBLE_LINK_PRO` | 그로블 판매 페이지 주소 (서버의 구독 API용) | 모의 결제로 동작 |
 | `GROBLE_WEBHOOK_SECRET` | 그로블 webhook의 서명 검증 | webhook을 거부 |
 
 모델이나 key를 교체할 때에는 `.env`의 값만 변경하면 됩니다.
@@ -53,24 +56,22 @@ npm run dev
 ## 결제
 
 - **키오스크의 고객 결제**: 실제 결제를 연동하지 않았습니다. 카드 투입구를 안내하는 화면에서 "카드결제완료(테스트용)" 버튼을 누르면 결제된 것으로 처리합니다.
-- **B2B 구독 결제(그로블)**: 요금제를 선택하면 그로블 결제창으로 이동하고, 그로블이 보내는 서명된 webhook(`POST /api/webhooks/groble`)을 서버가 검증한 뒤에만 구독 권한을 부여합니다. 브라우저가 돌아왔다는 사실만으로는 권한을 부여하지 않습니다.
-  1. 그로블(https://www.groble.im)에서 Pro 기본형을 시작하고, 요금제별로 정기결제 결제창을 생성합니다.
-  2. 결제창 link를 `GROBLE_LINK_STANDARD`, `GROBLE_LINK_PRO`에 넣습니다.
-  3. 그로블의 연동 설정에서 webhook 주소(HTTPS)를 등록하고, 발급된 secret을 `GROBLE_WEBHOOK_SECRET`에 넣습니다.
-  4. 실제 결제를 받으려면 그로블의 판매자 인증과 상품 검수가 완료되어야 합니다.
-- link가 설정되지 않으면 모의 결제로 동작하며, 화면에 결제 mode를 표시합니다.
+- **B2B 구독 결제(그로블)**: 도입 문의와 구독 결제는 그로블의 TalKiosk 판매 페이지에서 진행합니다. 홈페이지와 관리자 페이지의 버튼은 판매 페이지를 새 탭으로 엽니다. 판매 중인 이용권은 1개월(1,000원), 3개월(2,500원), 6개월(4,000원), 12개월(7,000원)입니다.
+- 서버에는 그로블의 서명된 webhook(`POST /api/webhooks/groble`)을 검증해서 구독을 활성화하는 코드가 있지만, 실제 그로블과는 연결하지 않았습니다(`GROBLE_WEBHOOK_SECRET` 미설정, 예시 webhook으로만 test).
 
 ## 구조
 
 ```
-shared/      프론트엔드와 서버가 함께 사용하는 타입, 금액 계산, 예시 메뉴 32종
+shared/      프론트엔드와 서버가 함께 사용하는 타입, 금액 계산, 예시 메뉴 34종
+api/         Vercel serverless function (npm run build:api로 server/vercel.ts를 bundle한 결과)
 server/      Express 서버, 데모 저장소, AI(Terra, GPT-Live, 음성 합성), 구독 결제, 통계
 supabase/    PostgreSQL schema와 매장별 접근 정책(RLS)
 src/onorder  키오스크 화면 디자인
 src/kiosk    주문 상태(store), event 기록
 src/assistant AI 안내원(Action Executor, 도구, 캐릭터, 도움 제안, 실시간 음성)
 src/admin    매장 관리자 페이지
-src/site     홈페이지, 요금제, 로그인, 운영자 페이지
+src/site     홈페이지, 로그인, 운영자 페이지
+design/      캐릭터와 화면 디자인 자료, Codex와의 협업 기록
 ```
 
 모듈 사이의 규칙은 `docs/CONTRACT.md`에, 명세 원문은 `개발명세.md`와 `design.md`에 있습니다.
@@ -84,7 +85,16 @@ npm test
 
 ## 배포
 
-`npm run build`로 프론트엔드를 build하고, `npm start`로 서버를 실행합니다. 마이크와 WebRTC는 HTTPS 또는 localhost에서만 동작하며, 그로블 webhook을 받으려면 공개된 HTTPS 주소가 필요합니다.
+Vercel에 배포되어 있습니다(프로젝트 `talkiosk`). GitHub와 연결하지 않았으므로, 코드를 고친 뒤에는 직접 다시 배포해야 합니다.
+
+```bash
+npm run build:api          # 서버 코드를 고쳤을 때: api/index.js를 다시 생성
+vercel deploy --prod --yes
+```
+
+- 환경변수(`OPENAI_API_KEY` 등)는 Vercel 프로젝트의 production 환경변수로 등록되어 있습니다. key를 교체하려면 `vercel env rm`과 `vercel env add`로 다시 등록한 뒤 재배포합니다.
+- 배포판의 데모 저장소는 memory에만 있어서, 주문 기록과 설정은 서버 instance가 바뀌면 초기 상태로 돌아갑니다.
+- 직접 서버를 운영하려면 `npm run build`로 프론트엔드를 build하고 `npm start`로 서버를 실행합니다. 마이크와 WebRTC는 HTTPS 또는 localhost에서만 동작합니다.
 
 ## 구현 현황
 
@@ -94,3 +104,6 @@ npm test
 - 그로블 결제는 직접 서명한 예시 webhook으로만 test했고, 실제 결제로는 검증하지 못했습니다.
 - 토스페이먼츠 자동결제 adapter는 코드만 작성되어 있으며, 실제 key로 호출해 보지 못했습니다.
 - 실제 오프라인 카드 단말기는 연동하지 않았습니다.
+- 실시간 음성(GPT-Live) 대화, 끼어들기, 말풍선과 음성의 싱크는 자동 test로 검증하지 못했고, 사람이 직접 사용하면서 확인했습니다.
+- 새로 추가한 버거 2종(바비큐비프버거, 크리스피치킨버거)의 사진은 기존 사진을 좌우로 뒤집은 임시 사진입니다.
+- `.env`의 OpenAI API key가 만료되면 AI 안내원은 규칙 기반의 데모 mode로 동작합니다.
