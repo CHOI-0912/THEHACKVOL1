@@ -56,9 +56,6 @@ export default function Frame({
           </button>
         </div>
       )}
-      <p aria-label="Powered by TalKiosk" style={{ position: 'absolute', left: 0, right: 0, bottom: 6, margin: 0, textAlign: 'center', fontSize: 13, fontWeight: 600, color: '#8a8a8a', pointerEvents: 'none', zIndex: 1 }}>
-        Powered by <b style={{ color: '#D92323' }}>TalKiosk</b>
-      </p>
       {overlay}
     </div>
   );

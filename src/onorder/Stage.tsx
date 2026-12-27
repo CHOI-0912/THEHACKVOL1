@@ -47,6 +47,7 @@ export default function Stage({ children, demo, large, onLarge, onReset, control
   return (
     <div className="on-stage" ref={stage} data-demo={demo} data-panel={panel === null ? 'auto' : panel ? 'open' : 'hidden'}>
       <div className="on-stage-device">{children}</div>
+      <p className="on-stage-powered">Powered by <b>TalKiosk</b></p>
       {demo && <>
         <button type="button" className="on-stage-toggle" ref={toggle} aria-label="시연 도구 열기"
           aria-controls="on-stage-panel" onClick={() => showPanel(true)}>
