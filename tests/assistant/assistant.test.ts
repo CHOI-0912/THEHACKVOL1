@@ -294,15 +294,15 @@ describe('AI 모델의 JSON 버튼 계획 경로', () => {
 });
 
 describe('능동적 도움 제안', () => {
-  it('무입력 시간이 지나면 제안하고, 제안한 뒤에는 cooldown 동안 다시 제안하지 않는다', () => {
+  it('무입력 시간이 지나면 제안하고, 제안한 뒤에는 무입력 시간을 처음부터 다시 센다', () => {
     const m = new AssistanceManager(() => DEFAULT_ASSISTANCE);
     m.reset(0);
     m.onScreen('set', 0);
     expect(m.check('set', 14_000)).toBeNull();
     expect(m.check('set', 15_000)).toBe('idle');
     m.quiet(15_000);
-    expect(m.check('set', 40_000)).toBeNull();
-    expect(m.check('set', 15_000 + 60_000 + 15_000)).toBe('idle');
+    expect(m.check('set', 29_000)).toBeNull();
+    expect(m.check('set', 30_000)).toBe('idle');
   });
 
   it('두 화면의 왕복과 진행되지 않는 반복 입력을 감지한다', () => {

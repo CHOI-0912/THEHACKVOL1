@@ -39,7 +39,8 @@ export class AssistanceManager {
   }
 
   thresholdSeconds(screen: Screen): number {
-    return this.settings().idleHelpSeconds * (screen === 'menu' ? 1.3 : 1);
+    void screen;
+    return this.settings().idleHelpSeconds;
   }
 
   cooldownSeconds(now: number): number {
@@ -71,7 +72,7 @@ export class AssistanceManager {
 
   // 도움을 제안했거나 사용자가 거절했을 때 호출한다. cooldown 동안에는 다시 제안하지 않는다.
   quiet(now: number) {
-    this.quietUntil = now + this.settings().helpCooldownSeconds * 1000;
+    this.quietUntil = now; // 별도의 대기 시간은 두지 않고, 무입력 시간만 다시 센다. (타이머는 하나만 사용한다)
     this.lastInputAt = now;
     this.failedTaps = [];
     this.visits = this.visits.slice(-1);
@@ -89,7 +90,7 @@ export class AssistanceManager {
     const tail = this.visits.slice(-need).map((v) => v.screen);
     if (tail.length === need && tail[0] !== tail[1] && tail.every((x, i) => x === tail[i % 2])) return 'bounce';
     // 메뉴 화면에서는 메뉴를 읽고 있을 가능성이 있으므로 조금 더 기다린다.
-    const idleMs = s.idleHelpSeconds * 1000 * (screen === 'menu' ? 1.3 : 1);
+    const idleMs = s.idleHelpSeconds * 1000;
     if (now - this.lastInputAt >= idleMs) return 'idle';
     return null;
   }

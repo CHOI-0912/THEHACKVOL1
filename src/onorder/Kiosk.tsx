@@ -42,7 +42,7 @@ function DemoOrder() {
     <p role="status">{mode !== 'active' ? '도움 버튼으로 안내원을 불러 보세요.' :
       engine === 'demo' ? '데모 모드 · 예시 주문 지원' :
       engine === 'ai' ? `실시간 안내 · 마이크 ${mic}` : '안내원 연결 중…'}</p>
-    <label htmlFor="demo-utterance">텍스트로 주문하기</label>
+    <label htmlFor="demo-utterance">텍스트로 주문하기(Test용)</label>
     <textarea id="demo-utterance" rows={3} maxLength={500} value={text}
       placeholder="불고기버거 세트 하나 주세요" onChange={e => setText(e.target.value)}
       onKeyDown={e => {
