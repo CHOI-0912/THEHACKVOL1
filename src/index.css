@@ -1,0 +1,14 @@
+@import './onorder/Font.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font-family: Pretendard, 'Noto Sans KR', system-ui, sans-serif;
+}

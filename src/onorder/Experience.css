@@ -1,0 +1,55 @@
+.on-order-prompt,
+.on-order-notice {
+  color: #202020;
+  background: white;
+  border-radius: 2.2cqw;
+  text-align: center;
+  word-break: keep-all;
+  letter-spacing: -.035em;
+  font-size: 3.4cqw;
+  line-height: 1.4;
+}
+
+.on-frame[data-large="true"] :is(.on-order-prompt, .on-order-notice) {
+  font-size: 4.3cqw;
+}
+
+.on-order-prompt {
+  width: 90cqw;
+  margin: auto;
+  padding: 6cqw 4cqw 4cqw;
+  border: 0;
+}
+
+.on-order-prompt::backdrop { background: rgb(0 0 0 / 54%); }
+.on-order-prompt h2 { font-size: 1.45em; font-weight: 800; }
+.on-order-prompt p { margin: 2cqw 0 6cqw; }
+.on-order-prompt strong { color: #aa1717; }
+.on-order-prompt div { display: flex; gap: 2cqw; }
+.on-order-prompt button {
+  flex: 1;
+  min-height: 13cqw;
+  border-radius: 1.4cqw;
+  font-size: 1.13em;
+  font-weight: 750;
+  border: max(1px, .15cqw) solid #777;
+}
+.on-order-prompt button:first-child {
+  order: 1;
+  background: #d92323;
+  border-color: #d92323;
+  color: white;
+}
+.on-order-prompt button:focus-visible { outline: .5cqw solid #202020; outline-offset: .5cqw; }
+.on-order-notice {
+  position: absolute;
+  z-index: 100;
+  bottom: 11%;
+  width: 86%;
+  left: 7%;
+  padding: 2.5cqw;
+  background: #202020;
+  color: white;
+  font-weight: 700;
+  pointer-events: none;
+}

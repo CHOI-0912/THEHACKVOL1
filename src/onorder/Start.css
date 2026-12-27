@@ -1,0 +1,130 @@
+.on-start {
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: 68% 23% 9%;
+  background: white;
+  color: #202020;
+  font-family: Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.on-start-poster {
+  position: relative;
+  background: #ffc409;
+  display: grid;
+  grid-template-rows: 1fr min(100cqw, 56.25cqh);
+  overflow: hidden;
+}
+
+.on-start-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: min(.8cqw, .5cqh);
+  font-size: min(6.7cqw, 3.8cqh);
+  padding-top: .65cqh;
+  position: relative;
+  z-index: 1;
+}
+
+.on-start-copy p {
+  margin: 0;
+  font-size: min(8.4cqw, 4.7cqh);
+  color: #441f0d;
+  line-height: 1.46;
+  font-weight: 900;
+  letter-spacing: -.02em;
+  -webkit-text-stroke: .015em;
+}
+
+.on-start-poster img {
+  display: block;
+  width: min(100cqw, 56.25cqh);
+  height: 100%;
+  min-height: 0;
+  justify-self: center;
+}
+
+.on-start-order {
+  padding: 1.85cqh 4.5cqw 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 1.25cqh;
+}
+
+.on-start-order h1 {
+  font-size: min(5.45cqw, 3.2cqh);
+  font-weight: 800;
+  line-height: 1.46;
+  letter-spacing: -.045em;
+  margin: 0;
+}
+
+.on-start-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.6cqw;
+}
+
+.on-start-choices button {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1cqh;
+  border: max(2px, .42cqw) solid #d92323;
+  border-radius: 2cqw;
+  background: white;
+  color: #202020;
+  font-size: min(4.65cqw, 2.7cqh);
+  line-height: 1.18;
+  font-weight: 800;
+  letter-spacing: -.045em;
+  touch-action: manipulation;
+  padding: 0;
+}
+
+.on-start-choices button:focus-visible {
+  outline: max(3px, .5cqw) solid #202020;
+  outline-offset: .45cqw;
+}
+
+.on-start-choices button:active {
+  background: #fff0c6;
+  border-color: #aa1717;
+}
+
+.on-start-art {
+  height: min(13.6cqw, 7.6cqh);
+  width: auto;
+  pointer-events: none;
+}
+
+.on-start[data-large="true"] h1 { font-size: min(6.9cqw, 4cqh); }
+.on-start[data-large="true"] button { font-size: min(5.85cqw, 3.4cqh); }
+.on-start[data-large="true"] .on-start-art { height: min(11.5cqw, 6.4cqh); }
+
+@container (max-aspect-ratio: 1/2) {
+  .on-start-copy { font-size: 8.8cqw; gap: 3.5cqw; }
+  .on-start-copy p { font-size: 9cqw; }
+  .on-start-art { height: 16cqw; }
+}
+
+/* Continue the studio backdrop at each side on wider portrait tablets. */
+@container (aspect-ratio > 9/16) {
+  .on-start-poster::before,
+  .on-start-poster::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    width: calc(50% - 28.125cqh + .5px);
+    height: 56.25cqh;
+    background: url('/images/hero.webp') left bottom / 25000% 100% no-repeat;
+  }
+  .on-start-poster::before { left: 0; }
+  .on-start-poster::after { right: 0; background-position: right bottom; }
+}

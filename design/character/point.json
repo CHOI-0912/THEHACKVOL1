@@ -1,0 +1,278 @@
+{
+  "point_left": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": [
+      0.185,
+      0.3601
+    ],
+    "direction": "left"
+  },
+  "point_right": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": [
+      0.8145,
+      0.3601
+    ],
+    "direction": "right"
+  },
+  "point_up": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": [
+      0.3856,
+      0.102
+    ],
+    "direction": "up"
+  },
+  "point_down": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": [
+      0.6259,
+      0.657
+    ],
+    "direction": "down"
+  },
+  "point_up_left": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": [
+      0.2532,
+      0.2235
+    ],
+    "direction": "up_left"
+  },
+  "point_up_right": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": [
+      0.7443,
+      0.2235
+    ],
+    "direction": "up_right"
+  },
+  "point_down_left": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": [
+      0.2521,
+      0.5781
+    ],
+    "direction": "down_left"
+  },
+  "point_down_right": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": [
+      0.7481,
+      0.5781
+    ],
+    "direction": "down_right"
+  },
+  "press_left": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": [
+      0.2084,
+      0.3782
+    ],
+    "direction": "left"
+  },
+  "press_right": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": [
+      0.7937,
+      0.3838
+    ],
+    "direction": "right"
+  },
+  "press_up": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": [
+      0.3819,
+      0.066
+    ],
+    "direction": "up"
+  },
+  "press_down": {
+    "center": [
+      0.5,
+      0.53
+    ],
+    "feet": [
+      0.5,
+      0.93
+    ],
+    "face": [
+      0.498,
+      0.265
+    ],
+    "bubble": [
+      0.588,
+      0.214
+    ],
+    "fingertip": [
+      0.6647,
+      0.6491
+    ],
+    "direction": "down"
+  }
+}
