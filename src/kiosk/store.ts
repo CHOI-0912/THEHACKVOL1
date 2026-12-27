@@ -102,6 +102,8 @@ function sameConfig(a: Omit<CartLine, 'lineId' | 'quantity'>, b: Omit<CartLine, 
 }
 
 let orderInFlight: Promise<boolean> | null = null;
+// 방금 등록한 주문. 결제 요청에 함께 보내서, serverless 배포처럼 요청마다 서버 instance가 달라지는 환경에서도 주문을 찾을 수 있게 한다.
+let lastOrder: Order | null = null;
 let noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
 export const useKiosk = create<KioskState>((set, get) => {
@@ -431,7 +433,7 @@ export const useKiosk = create<KioskState>((set, get) => {
             const r = await fetch(`/api/stores/${s.storeId}/orders/${get().orderId}/payment`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ payMethod: 'cash', result: 'pending' }),
+              body: JSON.stringify({ payMethod: 'cash', result: 'pending', order: lastOrder }),
             });
             if (!r.ok) throw new Error(String(r.status));
             const order = (await r.json()) as Order;
@@ -536,6 +538,7 @@ export const useKiosk = create<KioskState>((set, get) => {
             set({ paymentStatus: 'failed', paymentMessage: '메뉴 가격이 변경되었습니다. 처음부터 다시 주문해 주세요.' });
             return false;
           }
+          lastOrder = order;
           set({ orderId: order.id });
           return true;
         } catch {
@@ -559,7 +562,7 @@ export const useKiosk = create<KioskState>((set, get) => {
         const res = await fetch(`/api/stores/${s.storeId}/orders/${get().orderId}/payment`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ payMethod: s.payMethod, result: outcome }),
+          body: JSON.stringify({ payMethod: s.payMethod, result: outcome, order: lastOrder }),
         });
         if (!res.ok) throw new Error(String(res.status));
         const order = (await res.json()) as Order;

@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, useState, type ComponentType, type ReactNode } from 'react';
 import IdleMeter from '@/assistant/IdleMeter';
+import MicNotice from '@/assistant/MicNotice';
 import { Send } from 'lucide-react';
 import Experience from './Experience';
 import { useKiosk } from '../kiosk/store';
@@ -57,7 +58,7 @@ function DemoOrder() {
 }
 
 export default function Kiosk({ storeId, demo }: { storeId: string; demo?: boolean }) {
-  return <Experience storeId={storeId} demo={demo} controls={demo && <><DemoOrder /><IdleMeter /></>}
+  return <Experience storeId={storeId} demo={demo} controls={demo && <><MicNotice /><DemoOrder /><IdleMeter /></>}
     assistant={<AssistantBoundary><Suspense fallback={null}>
       {Assistant ? <Assistant /> : <ManualGuide />}
     </Suspense></AssistantBoundary>} />;

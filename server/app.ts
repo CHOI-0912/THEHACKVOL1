@@ -256,7 +256,14 @@ export async function createApp(options: AppOptions = {}) {
   // 키오스크의 음식 주문 결제에는 실제 PG 결제를 연결하지 않는다.
   api.post('/stores/:id/orders/:orderId/payment', (req, res) => {
     const found = getStore(req.params.id);
-    const order = db.orders.find((o) => o.id === req.params.orderId && o.storeId === found.id);
+    let order = db.orders.find((o) => o.id === req.params.orderId && o.storeId === found.id);
+    // serverless 배포에서는 주문을 등록한 instance와 결제 요청을 받은 instance가 다를 수 있다. (데모 저장소가 memory에만 있기 때문)
+    // 이 경우에만, client가 함께 보낸 주문을 다시 등록해서 결제를 이어 간다. 로컬 서버에서는 적용하지 않는다.
+    const sent = req.body?.order;
+    if (!order && process.env.VERCEL && sent && sent.id === req.params.orderId && sent.storeId === found.id && sent.paymentStatus !== 'approved') {
+      order = sent as Order;
+      db.orders.push(order);
+    }
     if (!order) throw new HttpError(404, '존재하지 않는 주문입니다.');
     const { payMethod, result, durationSec } = req.body ?? {};
     // 현금은 키오스크에서 받지 않는다. 결제 수단만 기록하고, 결제 상태는 승인되지 않은 상태(pending)로 둔다.

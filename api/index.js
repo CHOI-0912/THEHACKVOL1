@@ -2069,7 +2069,12 @@ async function createApp(options = {}) {
   });
   api.post("/stores/:id/orders/:orderId/payment", (req, res) => {
     const found = getStore(req.params.id);
-    const order = db.orders.find((o) => o.id === req.params.orderId && o.storeId === found.id);
+    let order = db.orders.find((o) => o.id === req.params.orderId && o.storeId === found.id);
+    const sent = req.body?.order;
+    if (!order && process.env.VERCEL && sent && sent.id === req.params.orderId && sent.storeId === found.id && sent.paymentStatus !== "approved") {
+      order = sent;
+      db.orders.push(order);
+    }
     if (!order) throw new HttpError(404, "\uC874\uC7AC\uD558\uC9C0 \uC54A\uB294 \uC8FC\uBB38\uC785\uB2C8\uB2E4.");
     const { payMethod, result, durationSec } = req.body ?? {};
     const cashPending = payMethod === "cash" && result === "pending";
