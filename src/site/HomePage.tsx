@@ -53,8 +53,8 @@ export default function HomePage() {
             <p className="mt-5 text-lg text-gray-600">
               TalKiosk는 키오스크가 어려운 손님을 위해서 AI 안내원이 화면을 대신 눌러 주는 주문 서비스입니다. 손님은 매장 직원과 이야기하듯이 주문하고, 언제든지 직접 터치하거나 말을 끊고 주문을 바꿀 수 있습니다.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/demo" className="rounded-xl bg-brand-red px-6 py-3.5 text-lg font-bold text-white shadow hover:bg-red-700">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link to="/demo" className="rounded-2xl bg-brand-red px-10 py-5 text-2xl font-extrabold text-white shadow-lg hover:bg-red-700">
                 무료 체험하기
               </Link>
               <a href="https://www.groble.im/products/3ijd5d" target="_blank" rel="noopener noreferrer" className="rounded-xl border-2 border-navy px-6 py-3.5 text-lg font-bold text-navy hover:bg-navy hover:text-white">
