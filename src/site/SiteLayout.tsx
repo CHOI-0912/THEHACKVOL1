@@ -31,7 +31,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-20 border-b border-gray-100 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3">
           <Link to="/" className="text-2xl font-extrabold text-brand-red">
-            온오더 <span className="text-sm font-semibold text-navy">OnOrder</span>
+            TalKiosk
           </Link>
           <nav className="flex items-center gap-4 text-sm font-medium text-gray-700">
             <a href="/#features" className="hidden hover:text-brand-red sm:inline">
@@ -67,7 +67,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
       </header>
       {children}
       <footer className="border-t border-gray-100 bg-gray-50 py-8 text-center text-xs text-gray-500">
-        <div>온오더 (OnOrder) · 누구나 편하게, 말 한마디로 주문하세요.</div>
+        <div>TalKiosk · 누구나 편하게, 말 한마디로 주문하세요.</div>
         <div className="mt-1">해커톤 출품용으로 제작한 서비스이며, 화면에 표시되는 매장과 브랜드는 가상의 예시입니다.</div>
       </footer>
     </div>

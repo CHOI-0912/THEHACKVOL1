@@ -55,7 +55,7 @@ export default function Stage({ children, demo, large, onLarge, onReset, control
         <aside className="on-stage-panel" id="on-stage-panel" aria-label="시연 도구"
           onKeyDown={event => { if (event.key === 'Escape') showPanel(false); }}>
           <header>
-            <h2>온오더 시연</h2>
+            <h2>TalKiosk 시연</h2>
             <button type="button" aria-label="시연 도구 닫기" ref={close} onClick={() => showPanel(false)}><X /></button>
           </header>
           <div className="on-stage-actions">

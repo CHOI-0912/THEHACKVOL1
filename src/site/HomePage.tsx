@@ -13,7 +13,7 @@ const FEATURES = [
 ];
 
 const FAQ = [
-  { q: '기존 키오스크를 교체해야 하나요?', a: '온오더는 웹 브라우저에서 동작하는 키오스크 화면입니다. 현재 버전은 브라우저를 실행할 수 있는 세로형 화면 기기를 기준으로 제작되었으며, 기존 키오스크 장비나 POS와의 연동은 Enterprise 요금제에서 별도로 협의해야 합니다.' },
+  { q: '기존 키오스크를 교체해야 하나요?', a: 'TalKiosk는 웹 브라우저에서 동작하는 키오스크 화면입니다. 현재 버전은 브라우저를 실행할 수 있는 세로형 화면 기기를 기준으로 제작되었으며, 기존 키오스크 장비나 POS와의 연동은 Enterprise 요금제에서 별도로 협의해야 합니다.' },
   { q: '손님의 음성이 저장되나요?', a: '손님의 원본 음성은 기본적으로 저장하지 않습니다. 분석에는 화면 이동과 버튼 입력 같은 익명 행동 기록만 사용하며, 주문이 끝나면 대화 내용과 마이크 연결을 정리합니다.' },
   { q: 'AI가 마음대로 결제하지는 않나요?', a: 'AI 안내원에게는 결제를 승인하는 권한이 없습니다. 결제 화면으로 넘어가기 전에 반드시 주문 내용을 보여 주고, 손님이 직접 확인해야만 다음 단계로 진행됩니다.' },
   { q: '음성 주문을 원하지 않는 손님은 어떻게 하나요?', a: '기본 화면은 일반 키오스크와 동일하게 터치로 동작합니다. 도움 기능은 손님이 원할 때에만 켜지며, 도움을 받는 중에도 언제든지 직접 터치할 수 있습니다.' },
@@ -25,7 +25,7 @@ function KioskFrame() {
   return (
     <div className="mx-auto w-[300px] rounded-[2rem] border-[10px] border-brand-dark bg-brand-dark shadow-2xl sm:w-[340px]">
       <div className="overflow-hidden rounded-[1.3rem] bg-white" style={{ aspectRatio: '9 / 16' }}>
-        <iframe src="/demo" title="온오더 키오스크 체험" className="h-full w-full border-0" allow="microphone" />
+        <iframe src="/demo" title="TalKiosk 키오스크 체험" className="h-full w-full border-0" allow="microphone" />
       </div>
     </div>
   );
@@ -52,7 +52,7 @@ export default function HomePage() {
               <span className="text-brand-red">말 한마디로</span> 주문하세요.
             </h1>
             <p className="mt-5 text-lg text-gray-600">
-              온오더는 키오스크가 어려운 손님을 위해서 AI 안내원이 화면을 대신 눌러 주는 주문 서비스입니다. 손님은 매장 직원과 이야기하듯이 주문하고, 언제든지 직접 터치하거나 말을 끊고 주문을 바꿀 수 있습니다.
+              TalKiosk는 키오스크가 어려운 손님을 위해서 AI 안내원이 화면을 대신 눌러 주는 주문 서비스입니다. 손님은 매장 직원과 이야기하듯이 주문하고, 언제든지 직접 터치하거나 말을 끊고 주문을 바꿀 수 있습니다.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/demo" className="rounded-xl bg-brand-red px-6 py-3.5 text-lg font-bold text-white shadow hover:bg-red-700">

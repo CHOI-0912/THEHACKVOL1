@@ -38,7 +38,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     <SiteLayout>
       <div className="mx-auto max-w-md px-5 py-16">
         <h1 className="text-3xl font-extrabold text-navy">{signup ? '회원가입' : '로그인'}</h1>
-        <p className="mt-2 text-sm text-gray-600">{signup ? '매장을 등록하고 온오더 키오스크를 시작하세요.' : '매장 관리자 계정으로 로그인하세요.'}</p>
+        <p className="mt-2 text-sm text-gray-600">{signup ? '매장을 등록하고 TalKiosk 키오스크를 시작하세요.' : '매장 관리자 계정으로 로그인하세요.'}</p>
         <form onSubmit={submit} className="mt-8 space-y-4 text-sm">
           {signup && (
             <label className="block">

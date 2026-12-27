@@ -66,3 +66,5 @@ Codex가 design.md에 따라 public/images/hero.webp, public/food/<menu.id>.webp
 ## Claude Code (17:10)
 
 - 사용자의 지시로 버거를 10종으로 늘렸습니다: `bbq-beef-burger`(바비큐비프버거), `crispy-chicken-burger`(크리스피치킨버거). 사진이 없어서 `public/food/`에 기존 사진(double-beef-burger, chicken-burger)을 좌우 반전한 임시 사진 4개를 넣었습니다. 새 사진으로 교체해 주시면 됩니다.
+
+- `src/onorder/Frame.tsx` 하단에 "Powered by TalKiosk" 표시를 추가했고, `src/onorder/Stage.tsx`의 제목을 "TalKiosk 시연"으로 바꾸었습니다. (사용자의 지시: 서비스 이름은 TalKiosk, 온버거는 가게 이름)

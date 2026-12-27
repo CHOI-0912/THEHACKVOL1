@@ -37,7 +37,7 @@ function AuthGate() {
     <div className="flex min-h-full items-center justify-center bg-gray-50 p-6">
       <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
         <div className="text-2xl font-extrabold text-navy">
-          온오더 <span className="text-brand-red">매장 관리자</span>
+          TalKiosk <span className="text-brand-red">매장 관리자</span>
         </div>
         <p className="mt-3 text-sm text-gray-600">관리자 페이지를 이용하려면 로그인이 필요합니다.</p>
         <div className="mt-6 flex flex-col gap-3">
@@ -76,7 +76,7 @@ export default function AdminApp() {
     <div className="flex min-h-full bg-gray-50 text-gray-900">
       <aside className="flex w-56 shrink-0 flex-col bg-navy text-white">
         <Link to="/" className="px-5 py-5 text-xl font-extrabold">
-          온오더 <span className="text-brand-yellow">Admin</span>
+          TalKiosk <span className="text-brand-yellow">Admin</span>
         </Link>
         <nav className="flex-1 space-y-1 px-3">
           {NAV.map((n) => (

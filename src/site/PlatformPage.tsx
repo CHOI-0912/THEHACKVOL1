@@ -68,7 +68,7 @@ export default function PlatformPage() {
     <div className="min-h-full bg-gray-50 text-gray-900">
       <header className="flex items-center justify-between bg-navy px-6 py-4 text-white">
         <Link to="/" className="text-xl font-extrabold">
-          온오더 <span className="text-brand-yellow">Platform</span>
+          TalKiosk <span className="text-brand-yellow">Platform</span>
         </Link>
         <div className="flex items-center gap-3 text-sm">
           <span className="text-white/70">{user?.email}</span>
