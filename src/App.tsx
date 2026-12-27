@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Route, Routes, useParams } from 'react-router-dom';
 import { DEMO_STORE_ID } from '@shared/types';
 
-const KioskApp = lazy(() => import('./kiosk/KioskApp'));
+const KioskApp = lazy(() => import('./onorder/Kiosk'));
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 const HomePage = lazy(() => import('./site/HomePage'));
 const PricingPage = lazy(() => import('./site/PricingPage'));

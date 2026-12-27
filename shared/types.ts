@@ -175,6 +175,7 @@ export interface StoreSettings {
   helpCooldownSeconds: number; // 도움을 거절한 뒤 다시 제안하지 않는 시간. 기본값 60
   accessibilityFontScale: number; // 기본값 1.35
   terminalPosition: TerminalPosition;
+  terminalDirection?: 'up' | 'down' | 'left' | 'right'; // 미지정 시 단말기 위치에 따라 자동 결정
   receiptPosition: TerminalPosition;
   resetSeconds: number; // 주문 완료 후 초기 화면으로 복귀하는 시간
   aiDailyLimitMinutes: number;
@@ -191,7 +192,7 @@ export interface Plan {
   features: string[];
 }
 
-export type PaymentMode = 'mock' | 'test' | 'live';
+export type PaymentMode = 'mock' | 'test' | 'live' | 'groble'; // groble: 그로블 결제창 link와 webhook으로 처리하는 구독 결제
 
 export interface Subscription {
   organizationId: string;

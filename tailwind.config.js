@@ -5,7 +5,7 @@ export default {
     extend: {
       fontFamily: { sans: ['Pretendard', 'Noto Sans KR', 'system-ui', 'sans-serif'] },
       colors: {
-        brand: { red: '#DA291C', yellow: '#FFC72C', dark: '#27251F' },
+        brand: { red: '#D92323', yellow: '#FFC928', dark: '#27251F' },
         navy: { DEFAULT: '#1B2A4A', light: '#2E4374' },
       },
     },
