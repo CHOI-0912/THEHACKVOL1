@@ -33,6 +33,19 @@ export class AssistanceManager {
     return Math.max(0, Math.floor((now - this.lastInputAt) / 1000));
   }
 
+  // 시연 도구의 표시용: 마지막 입력 이후의 경과 시간(ms), 현재 화면의 제안 기준(초), 다시 제안하기까지 남은 대기 시간(초)
+  idleMs(now: number): number {
+    return Math.max(0, now - this.lastInputAt);
+  }
+
+  thresholdSeconds(screen: Screen): number {
+    return this.settings().idleHelpSeconds * (screen === 'menu' ? 1.3 : 1);
+  }
+
+  cooldownSeconds(now: number): number {
+    return Math.max(0, (this.quietUntil - now) / 1000);
+  }
+
   reset(now: number) {
     this.lastInputAt = now;
     this.visits = [];

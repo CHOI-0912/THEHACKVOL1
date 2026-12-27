@@ -53,3 +53,8 @@ Codex가 design.md에 따라 public/images/hero.webp, public/food/<menu.id>.webp
 사용자의 지시("체크카드 신용카드는 구분하지마", "할부도 하지 말고")에 따라 다음을 변경했습니다.
 - src/onorder/Review.tsx: 결제 수단 목록에서 체크카드(pay-check)를 제거하고, 신용카드의 표시 이름을 "카드"로 바꾸었습니다. 결제 수단은 카드(pay-card), 간편결제(pay-easy), 현금(pay-cash)입니다.
 - src/onorder/Pay.tsx: 결제 화면의 제목을 "카드 결제"로 통일했습니다. 결제 승인 버튼은 지금처럼 손님이 직접 누른 경우에만 동작합니다.
+
+
+## Claude Code (16:50)
+
+- `src/onorder/Kiosk.tsx`: 시연 도구(`controls`)에 `<IdleMeter />`(`src/assistant/IdleMeter.tsx`)를 추가했습니다. 무입력 경과 시간과 도움 제안 기준 시간을 `12.23/15` 형식으로 표시합니다.

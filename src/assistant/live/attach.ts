@@ -148,8 +148,10 @@ export function attachLiveVoice(): () => void {
           ui.set({ listening: false, ...(ui.get().charState === 'LISTENING' ? { charState: 'THINKING' as const } : {}) });
         }, 1300);
       },
-      onAssistantTranscript: (text, delta, timing) => {
+      onAssistantTranscript: (rawText, delta, timing) => {
         if (live !== voice) return;
+        // 음성 모델의 자막에 "4,50000원"처럼 숫자가 덧붙어서 표기되는 경우가 있어서, 쉼표 뒤 세 자리 다음에 붙은 숫자를 제거한다.
+        const text = rawText.replace(/(\d{1,3}(?:,\d{3})+)\d+(?=\s*원)/g, '$1');
         if (text.length <= delta.length) {
           // 새 말풍선이 시작됨
           marks = [];
