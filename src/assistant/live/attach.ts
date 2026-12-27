@@ -193,7 +193,7 @@ export function attachLiveVoice(): () => void {
             const send = () => {
               if (live !== voice) return;
               if (liveSpeaking && Date.now() - started < 8000) return void setTimeout(send, 300);
-              voice.instruct(`다음 문장을 고객에게 그대로 말하세요: "${text}"`);
+              voice.instruct(`다음 문장을 고객에게 한 글자도 바꾸지 말고 그대로 읽으세요. 단어를 바꾸거나 요약하거나 다른 말을 덧붙이지 않습니다: "${text}"`);
             };
             send();
           });
