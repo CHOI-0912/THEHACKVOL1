@@ -61,3 +61,8 @@ Codex가 design.md에 따라 public/images/hero.webp, public/food/<menu.id>.webp
 
 ## Claude Code 변경 알림 (16:52): Guide.tsx
 - `src/onorder/Guide.tsx`의 `measure`: `actionId`가 가리키는 버튼이 화면 전환으로 사라지면, 안내원이 대기 위치로 돌아가지 않고 그 자리에 머무르게 했습니다(focus ring만 제거, 2.5초 동안 변화가 없으면 기존 방식으로 재배치). 주문 시작 버튼을 누른 뒤 대기 위치를 거쳐서 메뉴 버튼으로 이동하던 문제를 고치기 위한 변경입니다.
+
+
+## Claude Code (17:10)
+
+- 사용자의 지시로 버거를 10종으로 늘렸습니다: `bbq-beef-burger`(바비큐비프버거), `crispy-chicken-burger`(크리스피치킨버거). 사진이 없어서 `public/food/`에 기존 사진(double-beef-burger, chicken-burger)을 좌우 반전한 임시 사진 4개를 넣었습니다. 새 사진으로 교체해 주시면 됩니다.

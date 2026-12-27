@@ -259,7 +259,7 @@ function createController() {
     if (screen === 'drink' && names.length === 2) speak(`음료를 고르고 계시네요. ${names[0]}와 ${names[1]} 중 어떤 게 좋으세요?`);
     else if (screen === 'side' && names.length === 2) speak(`사이드를 고르고 계시네요. ${names[0]}와 ${names[1]} 중 어떤 게 좋으세요?`);
     else if (screen === 'set') speak('세트와 단품 중 어떤 걸로 하시겠어요?');
-    else if (screen === 'menu') speak('고기 버거와 치킨 버거 중 어떤 게 좋으세요?');
+    else if (screen === 'menu') speak('소고기 버거가 좋으세요, 치킨 버거가 좋으세요?');
     else if (screen === 'start') speak('주문 시작하기 버튼을 누르시거나, 드시고 싶은 메뉴를 말씀해 주세요.');
     else if (screen === 'confirm') speak('포장하시나요, 매장에서 드시나요?');
     else if (screen === 'payMethod') speak('카드, 간편결제, 현금 중에서 어떤 방법으로 결제하시겠어요?');

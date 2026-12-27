@@ -98,6 +98,20 @@ export const SEED_MENU: MenuItem[] = [
     ingredients: ['소고기 패티', '양송이버섯', '크림 소스', '양파', '빵'],
     allergens: ['소고기', '우유', '밀', '대두'], softness: 3, tags: ['beef', 'new'],
   }),
+  burger({
+    id: 'bbq-beef-burger', name: '바비큐비프버거', category: 'burger', price: 5400,
+    description: '훈제 향 바비큐 소스와 소고기 패티',
+    easyDescription: '달콤하고 진한 바비큐 양념 소고기가 들어간 빵',
+    ingredients: ['소고기 패티', '바비큐 소스', '양상추', '양파', '피클', '빵'],
+    allergens: ['소고기', '밀', '대두'], softness: 2, tags: ['beef', 'sweet'],
+  }),
+  burger({
+    id: 'crispy-chicken-burger', name: '크리스피치킨버거', category: 'burger', price: 5000,
+    description: '두툼하고 바삭한 닭가슴살 패티와 머스터드 소스',
+    easyDescription: '바삭하게 튀긴 닭고기가 들어간 빵',
+    ingredients: ['닭가슴살 패티', '머스터드 소스', '양상추', '피클', '빵'],
+    allergens: ['닭고기', '밀', '대두', '달걀'], softness: 2, tags: ['chicken', 'crispy'],
+  }),
 
   // 치킨
   item({

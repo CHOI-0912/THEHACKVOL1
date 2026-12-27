@@ -420,7 +420,10 @@ export class DemoStore implements DataStore {
       try {
         const saved = JSON.parse(fs.readFileSync(this.file, 'utf8')) as Db;
         const fresh = await createSeedDb();
-        return { ...fresh, ...saved }; // 이후 version에서 추가된 table이 누락되지 않도록 seed와 병합한다
+        const merged = { ...fresh, ...saved }; // 이후 version에서 추가된 table이 누락되지 않도록 seed와 병합한다
+        // seed에 새로 추가된 메뉴가 저장된 데이터에 없으면 덧붙인다.
+        for (const m of fresh.menu) if (!merged.menu.some((x) => x.id === m.id && x.storeId === m.storeId)) merged.menu.push(m);
+        return merged;
       } catch {
         console.warn('[demo-store] 저장된 데이터를 읽지 못해서 초기 데이터로 시작합니다.');
       }
