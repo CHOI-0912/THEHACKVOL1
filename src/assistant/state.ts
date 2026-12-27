@@ -16,6 +16,7 @@ export interface AssistantUi {
   targetSelector: string | null; // 버튼이 아닌 안내 대상 (예: 카드 투입구)
   pressToken: number;
   bubble: string;
+  spokenChars: number | null; // 말풍선에서 이미 음성으로 말한 글자 수. null이면 음성과 동기화하지 않고 전체를 검은 글씨로 표시한다
   speaking: boolean;
   mouthLevel: number;
   liveOutput: MediaStream | null;
@@ -34,7 +35,7 @@ export interface AssistantUi {
 
 const initial: AssistantUi = {
   mode: 'off', engine: 'unknown', model: '', apiStatus: '확인 전', charState: 'IDLE', actionId: null, targetSelector: null, pressToken: 0,
-  bubble: '', speaking: false, mouthLevel: 0, liveOutput: null, listening: false, busy: false, micStatus: '꺼짐',
+  bubble: '', spokenChars: null, speaking: false, mouthLevel: 0, liveOutput: null, listening: false, busy: false, micStatus: '꺼짐',
   queue: [], userLog: [], aiLog: [], toolLog: [], planLog: [], activeSince: null, lastError: null, voiceLatencyMs: null,
 };
 

@@ -12,6 +12,8 @@ export interface GuideProps {
   visible?: boolean;
   state?: GuideState;
   text?: string;
+  /** Characters of `text` already spoken. The rest is shown in gray. Omit or pass null to show all text as spoken. */
+  spoken?: number | null;
   actions?: ReactNode;
   target?: string | HTMLElement | null;
   actionId?: string;
@@ -229,7 +231,7 @@ function useMouth(speaking: boolean, audio: GuideProps['audio'], level?: number)
   return value < .045 ? 'talk_closed' : value < .2 ? 'talk_small' : value < .5 ? 'talk_medium' : 'talk_open';
 }
 
-function ActiveGuide({ state = 'idle', text = '', actions, target, actionId, audio, level, speaking = state === 'speaking', large, reducedMotion, onPress }: GuideProps) {
+function ActiveGuide({ state = 'idle', text = '', spoken, actions, target, actionId, audio, level, speaking = state === 'speaking', large, reducedMotion, onPress }: GuideProps) {
   const root = useRef<HTMLDivElement>(null);
   const caption = useRef<HTMLDivElement>(null);
   const [atlas, setAtlas] = useState<Atlas>({});
@@ -361,7 +363,7 @@ function ActiveGuide({ state = 'idle', text = '', actions, target, actionId, aud
         data-tail={layout?.tail} hidden={!text && !actions && state !== 'listening'}
         style={{ visibility: layout ? 'visible' : 'hidden',
           transform: layout && translate(layout.bubble.x, layout.bubble.y) || undefined }}>
-        <div className="on-guide__lines"><span>{text}</span></div>
+        <div className="on-guide__lines"><span>{spoken == null ? text : <>{text.slice(0, spoken)}<span className="on-guide__pending">{text.slice(spoken)}</span></>}</span></div>
         {state === 'listening' && <span aria-hidden="true" className="on-guide__wave"><i /><i /><i /><i /><i /></span>}
         {actions && <div className="on-guide__actions">{actions}</div>}
         <i className="on-guide__tail" style={layout?.tail === 'left' || layout?.tail === 'right' ?

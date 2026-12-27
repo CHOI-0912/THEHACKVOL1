@@ -10,9 +10,24 @@ let token = 0;
 let active = false;
 let queue: { text: string; rate: number }[] = [];
 
+// 말풍선의 글자는 처음에 전부 회색으로 표시하고, 음성이 진행된 만큼만 검은 글씨로 바꾼다.
+let progressTimer: ReturnType<typeof setInterval> | undefined;
+function trackProgress(my: number, text: string, ratio: () => number) {
+  clearInterval(progressTimer);
+  progressTimer = setInterval(() => {
+    if (my !== token) return clearInterval(progressTimer);
+    const chars = Math.round(Math.min(1, Math.max(0, ratio())) * text.length);
+    if (chars !== ui.get().spokenChars) ui.set({ spokenChars: chars });
+  }, 60);
+}
+// 글자 수에 비례한 예상 재생 시간 (한국어 기준 1초에 약 6.5자)
+const estimateMs = (text: string, rate: number) => Math.max(600, (text.length / 6.5) * 1000) / (rate || 1);
+
 function endSpeaking(my: number, keepMs = 3500) {
   if (my !== token) return;
   active = false;
+  clearInterval(progressTimer);
+  ui.set({ spokenChars: null }); // 말이 끝나면 전체를 검은 글씨로 표시한다
   const next = queue.shift();
   if (next) {
     clearInterval(mouthTimer);
@@ -56,10 +71,11 @@ export function stopSpeaking(clearBubble = false) {
   active = false;
   queue = [];
   clearInterval(mouthTimer);
+  clearInterval(progressTimer);
   clearTimeout(clearTimer);
   stopAudio();
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
-  ui.set({ speaking: false, mouthLevel: 0, ...(clearBubble ? { bubble: '' } : {}) });
+  ui.set({ speaking: false, mouthLevel: 0, spokenChars: null, ...(clearBubble ? { bubble: '' } : {}) });
 }
 
 // 실시간 음성(GPT-Live)이 연결되어 있는 동안에는 speechSynthesis 대신 그 음성으로 말하게 한다. (src/assistant/live/attach.ts에서 설정)
@@ -83,10 +99,19 @@ function speakWithBrowser(text: string, my: number, rate: number) {
   startMouth();
   const fallback = Math.min(9000, 900 + text.length * 170);
   if (typeof speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined') {
+    ui.set({ spokenChars: null }); // 음성이 없으면 전체를 검은 글씨로 표시한다
     setTimeout(() => endSpeaking(my), fallback);
     return;
   }
+  // 단어 경계 event(charIndex)가 발생하면 그 값을 사용하고, 발생하지 않는 환경에서는 예상 시간에 비례해서 진행시킨다.
+  const began = Date.now();
+  const total = estimateMs(text, rate);
+  let boundary = -1;
+  trackProgress(my, text, () => (boundary >= 0 ? boundary / text.length : (Date.now() - began) / total));
   const u = new SpeechSynthesisUtterance(text);
+  u.onboundary = (e) => {
+    if (typeof e.charIndex === 'number') boundary = Math.min(text.length, e.charIndex + (e.charLength || 1));
+  };
   u.lang = 'ko-KR';
   u.rate = rate;
   const voice = speechSynthesis.getVoices().find((v) => v.lang.startsWith('ko'));
@@ -131,6 +156,10 @@ async function speakWithTts(text: string, my: number, rate: number): Promise<boo
     }
     voiceMethod = 'OpenAI 음성 합성 (서버 /tts)';
     startMouth();
+    // 재생 위치의 비율만큼 검은 글씨로 바꾼다. 길이를 알 수 없으면 예상 시간을 사용한다.
+    const began = Date.now();
+    const total = estimateMs(text, rate);
+    trackProgress(my, text, () => (Number.isFinite(el.duration) && el.duration > 0 ? el.currentTime / el.duration : (Date.now() - began) / total));
     return true;
   } catch {
     if (my !== token) return true;
@@ -145,7 +174,7 @@ async function speakWithTts(text: string, my: number, rate: number): Promise<boo
 export function speak(text: string, opts: { rate?: number; log?: boolean } = {}) {
   if (speechOverride) {
     voiceMethod = 'GPT-Live 실시간 음성';
-    ui.set({ bubble: text });
+    ui.set({ bubble: text, spokenChars: 0 }); // 실시간 음성이 말하기 시작하면 attach.ts가 자막과 진행 위치를 갱신한다
     speechOverride(text);
     return;
   }
@@ -163,7 +192,7 @@ function startSpeak(text: string, rate: number) {
   const my = ++token;
   active = true;
   clearTimeout(clearTimer);
-  ui.set({ bubble: text }); // 말풍선은 즉시 표시하고, 입 모양은 음성 재생이 시작될 때 움직인다.
+  ui.set({ bubble: text, spokenChars: 0 }); // 글자는 즉시 회색으로 표시하고, 음성이 진행되는 만큼 검은 글씨로 바꾼다.
   void speakWithTts(text, my, rate).then((played) => {
     if (!played && my === token) speakWithBrowser(text, my, rate);
   });

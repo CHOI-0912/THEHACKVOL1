@@ -31,6 +31,39 @@ export function attachLiveVoice(): () => void {
   let userSegment = '';
   let assistantSegment = '';
   let liveSpeaking = false;
+  // 자막의 진행 표시: 글자는 도착하는 즉시 회색으로 표시하고, 각 조각의 시각 정보(start_ms, end_ms)에 맞추어 검은 글씨로 바꾼다.
+  let marks: { chars: number; start: number; end: number }[] = [];
+  let anchor: { wall: number; ms: number } | null = null; // 첫 조각이 도착한 시각을 그 조각의 시작 시각으로 간주한다
+  let segmentStartedAt = 0;
+  let syncTimer: ReturnType<typeof setInterval> | undefined;
+  const spokenNow = (total: number): number => {
+    if (!anchor) return Math.min(total, Math.round(((Date.now() - segmentStartedAt) / 1000) * 6.5)); // 시각 정보가 없으면 평균 말하기 속도로 근사한다
+    const pos = anchor.ms + (Date.now() - anchor.wall);
+    let done = 0;
+    for (const m of marks) {
+      if (pos >= m.end) done = m.chars;
+      else {
+        if (pos > m.start) done += Math.round((m.chars - done) * ((pos - m.start) / (m.end - m.start)));
+        break;
+      }
+    }
+    return Math.min(total, done);
+  };
+  const stopSync = () => {
+    clearInterval(syncTimer);
+    syncTimer = undefined;
+  };
+  const startSync = () => {
+    if (syncTimer) return;
+    syncTimer = setInterval(() => {
+      const total = ui.get().bubble.length;
+      const spoken = spokenNow(total);
+      if (spoken >= total) {
+        stopSync();
+        ui.set({ spokenChars: null }); // 다 말했으면 전체를 검은 글씨로 표시한다
+      } else if (spoken !== ui.get().spokenChars) ui.set({ spokenChars: spoken });
+    }, 80);
+  };
   let contextTimer: ReturnType<typeof setTimeout> | undefined;
   let contextCause: 'user' | 'ai' = 'ai';
   let runningTools = 0;
@@ -66,6 +99,8 @@ export function attachLiveVoice(): () => void {
     live = null;
     setSpeechOverride(null);
     if (liveSpeaking) setMouth(false);
+    stopSync();
+    ui.set({ spokenChars: null });
     if (ui.get().liveOutput) ui.set({ liveOutput: null });
     clearTimeout(userSegmentTimer);
     clearTimeout(contextTimer);
@@ -113,10 +148,21 @@ export function attachLiveVoice(): () => void {
           ui.set({ listening: false, ...(ui.get().charState === 'LISTENING' ? { charState: 'THINKING' as const } : {}) });
         }, 1300);
       },
-      onAssistantTranscript: (text) => {
+      onAssistantTranscript: (text, delta, timing) => {
         if (live !== voice) return;
+        if (text.length <= delta.length) {
+          // 새 말풍선이 시작됨
+          marks = [];
+          anchor = null;
+          segmentStartedAt = Date.now();
+        }
+        if (timing && timing.endMs > timing.startMs) {
+          anchor ??= { wall: Date.now(), ms: timing.startMs };
+          marks.push({ chars: text.length, start: timing.startMs, end: timing.endMs });
+        }
         assistantSegment = text;
-        ui.set({ bubble: text });
+        ui.set({ bubble: text, spokenChars: spokenNow(text.length) });
+        startSync();
       },
       onOutputStream: (liveOutput) => {
         if (live === voice) ui.set({ liveOutput });

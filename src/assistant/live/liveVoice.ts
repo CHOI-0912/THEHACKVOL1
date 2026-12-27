@@ -32,7 +32,7 @@ export interface LiveVoiceOptions {
   greet?: boolean;
   onToolCall: ToolCallHandler;
   onUserTranscript?: (text: string, delta: string) => void;
-  onAssistantTranscript?: (text: string, delta: string) => void;
+  onAssistantTranscript?: (text: string, delta: string, timing?: { startMs: number; endMs: number }) => void;
   onStateChange?: (state: LiveState, detail?: { failure?: LiveFailure; message?: string; sessionId?: string; model?: string; delegationModel?: string }) => void;
   onUsage?: (usage: LiveUsage) => void;
   onToolStart?: (call: { name: string; args: unknown; callId: string }) => void;
@@ -202,7 +202,7 @@ export function createLiveVoice(options: LiveVoiceOptions): LiveVoice {
         options.onLatency?.(Date.now() - lastUserDeltaAt);
         awaitingReply = false;
       }
-      options.onAssistantTranscript?.(slot.text, delta);
+      options.onAssistantTranscript?.(slot.text, delta, { startMs: start, endMs: slot.lastEnd });
       options.onAssistantSpeaking?.(true);
       clearTimeout(speakingTimer);
       speakingTimer = setTimeout(() => options.onAssistantSpeaking?.(false), 900);

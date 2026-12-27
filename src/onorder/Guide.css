@@ -112,6 +112,8 @@
   overflow: hidden;
 }
 .on-guide__lines span { flex-shrink: 0; }
+/* 아직 음성으로 말하지 않은 부분 (흰 배경에서 4.5:1 이상의 명암 대비) */
+.on-guide__lines .on-guide__pending { color: #767676; }
 .on-guide__actions {
   display: flex;
   gap: .45em;

@@ -23,6 +23,7 @@ export default function AssistantLayer() {
   const actionId = useAssistant((s) => s.actionId);
   const targetSelector = useAssistant((s) => s.targetSelector);
   const bubble = useAssistant((s) => s.bubble);
+  const spokenChars = useAssistant((s) => s.spokenChars);
   const speaking = useAssistant((s) => s.speaking);
   const mouthLevel = useAssistant((s) => s.mouthLevel);
   const liveOutput = useAssistant((s) => s.liveOutput);
@@ -48,6 +49,7 @@ export default function AssistantLayer() {
         visible={mode !== 'off'}
         state={state}
         text={text}
+        spoken={spokenChars == null ? null : spokenChars + (text.length - bubble.length)}
         actionId={actionId ?? undefined}
         target={actionId ? undefined : targetSelector}
         speaking={speaking}
