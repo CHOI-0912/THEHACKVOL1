@@ -68,16 +68,43 @@ function place(root: HTMLElement, caption: HTMLElement, el: HTMLElement | null,
     return { x: (r.left - outer.left) * w / outer.width, y: (r.top - outer.top) * h / outer.height,
       w: r.width * w / outer.width, h: r.height * h / outer.height };
   };
-  const rect = el && read(el);
+  // Scrollable lists may contain dozens of off-screen choices. Their unclipped
+  // DOM rectangles otherwise appear to cover the basket, header and assistant.
+  const panel = kiosk.querySelector('.om-catalog, .oc-scroll, .on-review-lines, .on-review-methods');
+  const viewport = panel && read(panel);
+  const reserved = panel ? parseFloat(getComputedStyle(panel).marginBottom) : 0;
+  const lane = viewport && reserved > 24 ? { x: 0, y: viewport.y + viewport.h, w, h: reserved } : null;
+  const visible = (node: Element) => {
+    const r = read(node);
+    if (!viewport || !panel?.contains(node)) return r;
+    const y = Math.max(r.y, viewport.y);
+    return { ...r, y, h: Math.max(0, Math.min(r.y + r.h, viewport.y + viewport.h) - y) };
+  };
+  const rect = el && visible(el);
   const target = rect && area(rect, bounds) > 0 ? rect : null;
-  const obstacles = Array.from(kiosk.querySelectorAll('button, input, [role="button"], [data-guide-avoid]'))
+  const instruction = el?.closest('.on-terminal')?.querySelector('figcaption');
+  const terminal = instruction && read(instruction);
+  const obstacles = Array.from(kiosk.querySelectorAll('button, input, [role="button"], [data-guide-avoid], h1, .on-pay-total, .on-pay-actions p, .on-terminal figcaption, .oc-summary, .oc-current'))
     .filter(node => node !== el && !el?.contains(node) && !root.contains(node))
-    .map(read).filter(r => area(r, bounds) > 0);
+    .map(visible).filter(r => area(r, bounds) > 0);
   const home = kiosk.querySelector('[data-guide-home]');
   const slot = home && read(home);
   const bw = caption.offsetWidth, bh = caption.offsetHeight;
+  if (terminal) {
+    for (const shape of kiosk.querySelectorAll('.on-terminal svg > g:last-child, .on-terminal svg > rect:first-of-type')) {
+      obstacles.push(read(shape));
+    }
+  }
   const gap = Math.max(7, w * .016);
   const normal = Math.min(w * .37, h * .225);
+  if (!target && lane) {
+    const size = Math.min(normal, (lane.h - gap) / .82);
+    const y = lane.y + lane.h / 2 - size * .53;
+    const x = Math.min(w - size * .69 - gap, (w + bw + gap - size * .68) / 2);
+    const bubble = { x: x + size * .34 - bw - gap, y: lane.y + (lane.h - bh) / 2, w: bw, h: bh };
+    const tailOffset = clamp(y + size * .27 - bubble.y, gap * 2, bh - gap * 2);
+    return { x, y, size, pose: 'idle_01', contact: [0, 0] as Point, bubble, tail: 'right', tailOffset, target };
+  }
   let best = Infinity;
   let layout: Layout | null = null;
 
@@ -97,7 +124,7 @@ function place(root: HTMLElement, caption: HTMLElement, el: HTMLElement | null,
     const cost = bias + (normal - size) * w * .08 + travel * w * .003 +
       (body.w * body.h - area(body, bounds)) * 100 +
       (target ? area(target, body) * 1000 + Math.hypot(contact[0] - tx, contact[1] - ty) * w * 25 : 0) +
-      obstacles.reduce((n, r) => n + area(body, r), 0);
+      obstacles.reduce((n, r) => n + area(body, r) * 6, 0);
     if (cost >= best) return;
     const [ax, ay] = frame?.bubble ?? frame?.face ?? [.5, .26];
     const fx = x + ax * size, fy = y + ay * size;
@@ -105,17 +132,22 @@ function place(root: HTMLElement, caption: HTMLElement, el: HTMLElement | null,
       x: Math.min(contact[0], x + cx * size), y: Math.min(contact[1], y + .38 * size) - size * .04,
       w: Math.abs(contact[0] - x - cx * size), h: Math.abs(contact[1] - y - .38 * size) + size * .08,
     };
-    const options: [string, number, number][] = [
+    const options: [string, number, number][] = terminal && bh ? [
+      ['dock', (w - bw) / 2, terminal.y + (terminal.h - bh) / 2],
+    ] : [
       ['right', body.x - gap - bw, fy - bh / 2],
       ['left', body.x + body.w + gap, fy - bh / 2],
+      ['right', body.x - gap - bw, body.y + gap],
+      ['left', body.x + body.w + gap, body.y + gap],
       ['bottom', fx - bw / 2, body.y - gap - bh],
       ['top', fx - bw / 2, body.y + body.h + gap],
     ];
+    if (lane && lane.h >= bh) options.push(['dock', (w - bw) / 2, lane.y + (lane.h - bh) / 2]);
     for (const [tail, bx, by] of options) {
       const bubble = { x: clamp(bx, gap, w - bw - gap), y: clamp(by, gap, h - bh - gap), w: bw, h: bh };
-      const score = cost + (bh ? area(bubble, body) * 100 + (arm ? area(bubble, arm) * 20 : 0) +
+      const score = cost + (tail === 'dock' ? w * w * .01 : 0) + (bh ? area(bubble, body) * 100 + (arm ? area(bubble, arm) * 20 : 0) +
         (target ? area(bubble, target) * 1000 : 0) +
-        obstacles.reduce((n, r) => n + area(bubble, r) * 3, 0) +
+        obstacles.reduce((n, r) => n + area(bubble, r) * 12, 0) +
         Math.hypot(bubble.x - bx, bubble.y - by) * w * .01 : 0);
       if (score >= best) continue;
       best = score;
@@ -125,7 +157,7 @@ function place(root: HTMLElement, caption: HTMLElement, el: HTMLElement | null,
     }
   }
 
-  for (const size of target ? [normal, normal * .77, normal * .56] : [normal, normal * .77]) {
+  for (const size of target || slot ? [normal, normal * .77, normal * .56] : [normal, normal * .77]) {
     if (target) {
       const [x, y] = center(target);
       for (const [dir, [dx, dy]] of Object.entries(directions)) {
@@ -135,7 +167,7 @@ function place(root: HTMLElement, caption: HTMLElement, el: HTMLElement | null,
         // A lower-row button may be reachable only along its upper edge.
         for (const edge of dx && dy ? [0] : [0, -.47, .47]) {
           consider(size, pose, x + (dx ? -dx * .47 : edge) * target.w,
-            y + (dy ? -dy * .47 : edge) * target.h, Math.abs(edge) * w * w * .001);
+            y + (dy ? -dy * .497 : edge) * target.h, Math.abs(edge) * w * w * .001);
         }
       }
       if (layout) continue;
@@ -235,6 +267,8 @@ function ActiveGuide({ state = 'idle', text = '', actions, target, actionId, aud
     const resize = new ResizeObserver(schedule);
     resize.observe(layer);
     resize.observe(caption.current!);
+    const panel = kiosk.querySelector('.om-catalog, .oc-scroll, .on-review-lines, .on-review-methods');
+    if (panel) resize.observe(panel);
     const observer = new MutationObserver(changes => {
       if (changes.some(change => !layer.contains(change.target))) schedule();
     });
@@ -247,7 +281,7 @@ function ActiveGuide({ state = 'idle', text = '', actions, target, actionId, aud
       cancelAnimationFrame(raf);
       kiosk.removeEventListener('scroll', schedule, true);
     };
-  }, [actionId, target, atlas, pressing]);
+  }, [actionId, target, atlas, pressing, large]);
 
   const x = layout?.x, y = layout?.y;
   useLayoutEffect(() => {
@@ -306,6 +340,8 @@ function ActiveGuide({ state = 'idle', text = '', actions, target, actionId, aud
   return (
     <div ref={root} className="on-guide" data-reduced={!!reduced} data-large={!!large}
       data-menu-target={actionId?.startsWith('item-') || undefined}
+      data-targeting={!!(actionId || target)}
+      data-terminal={!!text && target === '[data-terminal-slot]' || undefined}
       data-state={walking ? 'walking' : ring ? 'pointing' : state}>
       {ring && <div className="on-guide__focus" style={{ transform: translate(ring.x, ring.y), width: ring.w, height: ring.h }} />}
       {layout && <div className="on-guide__actor" style={{

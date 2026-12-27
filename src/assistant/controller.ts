@@ -1,0 +1,321 @@
+// 각 module(Voice 입력, Order Controller, Action Executor, Character Controller, Context Manager, Assistance Manager)을 연결한다.
+import { useKiosk } from '@/kiosk/store';
+import { currentSource } from '@/kiosk/inputSource';
+import { logEvent } from '@/kiosk/events';
+import type { Screen } from '@shared/types';
+import { AssistanceManager, DEFAULT_ASSISTANCE } from './assistanceManager';
+import { ContextManager } from './contextManager';
+import { terminalInstruction } from '@/onorder/Terminal';
+import { DemoAgent } from './demoAgent';
+import { createDomPort, currentSnapshot, currentView } from './domPort';
+import { norm } from './menuSearch';
+import { DemoModeError, PlanAgent, type PlanRequest, type PlanResponse } from './planAgent';
+import { browserSpeaker, createMic, speak, stopSpeaking } from './speech';
+import { ui } from './state';
+import { ToolRuntime, type ToolResult } from './tools';
+
+export const OFFER_TEXT = '도움이 필요하시면 도움 버튼을 누르세요.';
+const GREETING_TEXT = '안녕하세요. 주문을 도와드릴게요. 드시고 싶은 메뉴를 말씀해 주세요.';
+const HESITATION_PROMPT = '(고객이 이 화면에서 한동안 망설이고 있습니다. 현재 화면에 맞는 구체적인 질문을 짧게 한 문장으로 해 주세요. 버튼은 누르지 마세요.)';
+
+async function fetchPlan(req: PlanRequest, signal: AbortSignal): Promise<PlanResponse> {
+  const storeId = useKiosk.getState().storeId;
+  const res = await fetch(`/api/stores/${storeId}/assistant/plan`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(req),
+    signal,
+  });
+  if (res.status === 503) {
+    const body = await res.json().catch(() => ({}));
+    if (body?.demo) throw new DemoModeError();
+  }
+  if (!res.ok) throw new Error(`AI 서버 오류 (${res.status})`);
+  return (await res.json()) as PlanResponse;
+}
+
+function createController() {
+  const port = createDomPort();
+  const ctx = new ContextManager();
+  const tools = new ToolRuntime(port, ctx);
+  const speaker = browserSpeaker(() => useKiosk.getState().settings?.voiceSpeed ?? 1);
+  const demo = new DemoAgent(port, tools, ctx, speaker);
+  const plan = new PlanAgent(port, speaker, fetchPlan);
+  const assistance = new AssistanceManager(() => ({ ...DEFAULT_ASSISTANCE, ...(useKiosk.getState().settings ?? {}) }));
+  let externalCtl = new AbortController(); // 외부 음성 module(GPT-Live)이 실행하는 tool 호출용
+  let offerTimer: ReturnType<typeof setTimeout> | undefined;
+  let promptedScreen: Screen | null = null;
+  let skipGreeting = false;
+
+  const setBusy = (busy: boolean) => {
+    ui.set(busy ? { busy, charState: 'THINKING' } : { busy, actionId: null, queue: [], ...(ui.get().speaking ? {} : { charState: 'IDLE' }) });
+  };
+  demo.onBusy = setBusy;
+  plan.onBusy = setBusy;
+  plan.onPlan = (log) => {
+    ui.push('planLog', log);
+    if (log.response?.model) ui.set({ model: log.response.model, engine: 'ai', apiStatus: '연결됨' });
+    if (log.error) ui.set({ lastError: log.error });
+  };
+  tools.onLog = (entry) => ui.push('toolLog', entry);
+  tools.onCancelRequested = () => {
+    plan.interrupt();
+  };
+
+  function interruptAll(): boolean {
+    const a = demo.interrupt();
+    const b = plan.interrupt();
+    externalCtl.abort();
+    externalCtl = new AbortController();
+    return a || b;
+  }
+
+  async function checkEngine() {
+    try {
+      const res = await fetch('/api/health');
+      const health = await res.json();
+      const live = health.ai === 'live';
+      ui.set({ engine: live ? 'ai' : 'demo', model: live ? String(health.planModel ?? health.aiModel ?? '') : '', apiStatus: live ? '연결됨' : 'API key 없음 (데모 모드)' });
+    } catch {
+      ui.set({ engine: 'demo', apiStatus: '서버에 연결할 수 없음 (데모 모드)' });
+    }
+  }
+
+  async function submit(text: string, opts: { silent?: boolean } = {}) {
+    const utterance = text.trim();
+    if (!utterance) return;
+    if (!opts.silent) ui.push('userLog', utterance);
+    stopSpeaking();
+    if (interruptAll()) logEvent('ai_interrupted', { by: 'utterance' });
+    if (!useKiosk.getState().helpMode) {
+      skipGreeting = true;
+      useKiosk.getState().setHelpMode(true);
+    }
+    ui.set({ charState: 'THINKING', listening: false, lastError: null });
+    try {
+      if (ui.get().engine === 'demo') await demo.handle(utterance);
+      else {
+        try {
+          await plan.handle(utterance);
+        } catch (e) {
+          if (!(e instanceof DemoModeError)) throw e;
+          ui.set({ engine: 'demo', model: '', apiStatus: 'API key 없음 (데모 모드)' });
+          await demo.handle(utterance);
+        }
+      }
+    } catch (e) {
+      // AI 연결이 끊겨도 장바구니와 터치 주문은 그대로 유지된다.
+      ui.set({ lastError: e instanceof Error ? e.message : String(e), apiStatus: '연결 실패', charState: 'ERROR', busy: false, actionId: null });
+      speak('죄송해요, 연결에 문제가 생겼어요. 화면을 직접 눌러 주문하실 수 있어요.');
+    }
+  }
+
+  const mic = createMic({
+    onSpeechStart() {
+      if (!ui.get().speaking) ui.set({ listening: true, charState: 'LISTENING' });
+    },
+    onInterim(text) {
+      // 안내원 자신의 음성이 마이크로 들어온 것이면 무시한다.
+      if (ui.get().speaking && norm(ui.get().bubble).includes(norm(text))) return;
+      if (ui.get().speaking || ui.get().busy) {
+        stopSpeaking(); // 사용자 끼어들기: 발화와 대기 중인 조작을 즉시 중단한다.
+        if (interruptAll()) logEvent('ai_interrupted', { by: 'voice' });
+      }
+      ui.set({ listening: true, charState: 'LISTENING' });
+    },
+    onFinal(text) {
+      const last = ui.get().aiLog[ui.get().aiLog.length - 1] ?? '';
+      if (norm(last).includes(norm(text)) || norm(ui.get().bubble).includes(norm(text))) return;
+      void submit(text);
+    },
+  });
+
+  function activate() {
+    clearTimeout(offerTimer);
+    promptedScreen = null;
+    const textOnly = skipGreeting;
+    ui.set({ mode: 'active', textOnly, activeSince: Date.now(), charState: 'GREETING', actionId: null, targetSelector: null });
+    logEvent('voice_started', { input: !textOnly && mic.supported ? 'browser_speech_recognition' : 'text' });
+    void checkEngine();
+    if (!skipGreeting) speak(GREETING_TEXT);
+    skipGreeting = false;
+    setTimeout(() => {
+      if (ui.get().charState === 'GREETING') ui.set({ charState: ui.get().speaking ? 'SPEAKING' : 'IDLE' });
+    }, 1500);
+    if (!textOnly) mic.start();
+    guideScreen(useKiosk.getState().screen);
+  }
+
+  function deactivate() {
+    interruptAll();
+    mic.stop();
+    stopSpeaking(true);
+    const since = ui.get().activeSince;
+    if (since) logEvent('voice_ended', { seconds: Math.round((Date.now() - since) / 1000) });
+    ui.set({ mode: 'off', activeSince: null, charState: 'IDLE', actionId: null, targetSelector: null, busy: false, listening: false });
+    assistance.quiet(Date.now());
+  }
+
+  function offer(reason: string) {
+    logEvent('idle_detected', { reason });
+    logEvent('help_offered', { reason });
+    assistance.quiet(Date.now());
+    ui.set({ mode: 'offer', charState: 'POINTING', actionId: 'help-button', targetSelector: null });
+    speak(OFFER_TEXT, { log: false }); // 미리 준비한 안내 문구. 마이크는 켜지 않는다.
+    clearTimeout(offerTimer);
+    offerTimer = setTimeout(dismissOffer, 9000);
+  }
+
+  function dismissOffer() {
+    if (ui.get().mode !== 'offer') return;
+    clearTimeout(offerTimer);
+    stopSpeaking(true);
+    ui.set({ mode: 'off', actionId: null, charState: 'IDLE' });
+    assistance.quiet(Date.now());
+  }
+
+  // 화면별 안내 (도움 모드에서만)
+  function guideScreen(screen: Screen) {
+    if (ui.get().mode !== 'active') return;
+    if (screen === 'confirm') {
+      setTimeout(() => {
+        if (useKiosk.getState().screen !== 'confirm' || ui.get().mode !== 'active') return;
+        ui.set({ charState: 'CONFIRMING' });
+        speak('주문하신 내용이 맞으세요?');
+      }, 350);
+    } else if (screen === 'payMethod') {
+      stopSpeaking(true);
+      ui.set({ charState: 'IDLE', actionId: null, targetSelector: null });
+      speak('결제 방법을 직접 선택해 주세요.');
+    } else if (screen === 'payment') {
+      const { settings, payMethod, paymentStatus } = useKiosk.getState();
+      if (payMethod === 'easy') {
+        ui.set({ charState: 'IDLE', actionId: null, targetSelector: null });
+        speak('휴대폰에서 간편결제를 준비해 주세요.');
+        return;
+      }
+      ui.set({ charState: 'POINTING', actionId: null, targetSelector: '[data-terminal-slot]' });
+      speak(terminalInstruction(settings.terminalPosition, paymentStatus, settings.terminalDirection));
+    } else if (screen === 'done') {
+      setTimeout(() => {
+        if (useKiosk.getState().screen !== 'done' || ui.get().mode !== 'active') return;
+        const n = useKiosk.getState().orderNumber;
+        ui.set({ charState: 'SUCCESS', actionId: null, targetSelector: null });
+        speak(n ? `주문이 완료되었습니다. 주문번호는 ${n}번입니다.` : '주문이 완료되었습니다.');
+      }, 300);
+    } else if (ui.get().targetSelector) ui.set({ targetSelector: null });
+  }
+
+  function hesitationPrompt(screen: Screen) {
+    if (ui.get().engine !== 'demo') {
+      void submit(HESITATION_PROMPT, { silent: true });
+      return;
+    }
+    const names = currentSnapshot().visibleItems.filter((i) => !i.soldOut).slice(0, 2).map((i) => i.name);
+    if (screen === 'drink' && names.length === 2) speak(`음료를 고르고 계시네요. ${names[0]}와 ${names[1]} 중 어떤 게 좋으세요?`);
+    else if (screen === 'side' && names.length === 2) speak(`사이드를 고르고 계시네요. ${names[0]}와 ${names[1]} 중 어떤 게 좋으세요?`);
+    else if (screen === 'set') speak('세트와 단품 중 어떤 걸로 하시겠어요?');
+    else if (screen === 'menu') speak('고기 버거와 치킨 버거 중 어떤 게 좋으세요?');
+    else if (screen === 'start') speak('매장에서 드시나요, 포장하시나요?');
+  }
+
+  function start(): () => void {
+    const now = Date.now();
+    assistance.reset(now);
+    assistance.onScreen(useKiosk.getState().screen, now);
+    if (useKiosk.getState().helpMode) activate();
+
+    const unsubscribe = useKiosk.subscribe((s, p) => {
+      ctx.observe(currentView());
+      if (s.screen !== p.screen) {
+        assistance.onScreen(s.screen, Date.now());
+        promptedScreen = null;
+        if (currentSource() === 'user' && ui.get().mode === 'active') {
+          stopSpeaking(true);
+          ui.set({ charState: 'IDLE', actionId: null, targetSelector: null });
+        }
+        guideScreen(s.screen);
+      }
+      if (s.helpMode !== p.helpMode) {
+        if (s.helpMode) activate();
+        else deactivate();
+      }
+      if (s.sessionId !== p.sessionId) {
+        // 주문 세션이 끝나면 임시 대화 맥락을 정리한다.
+        interruptAll();
+        demo.reset();
+        plan.reset();
+        ui.resetLogs();
+        assistance.reset(Date.now());
+      }
+    });
+
+    // 사용자의 직접 터치: 진행 중인 AI 조작을 즉시 중단하고, 사용자의 입력을 우선한다.
+    const onClick = (event: MouseEvent) => {
+      if (!event.isTrusted || !(event.target instanceof Element) || !event.target.closest('#kiosk-root')) return;
+      const actionId = event.target.closest<HTMLElement>('[data-action-id]')?.dataset.actionId;
+      const before = useKiosk.getState().revision;
+      setTimeout(() => assistance.onInput(useKiosk.getState().revision !== before, Date.now()), 80);
+      if (ui.get().busy && interruptAll()) logEvent('ai_interrupted', { by: 'touch', actionId });
+      if (ui.get().mode === 'offer' && actionId !== 'help-button') dismissOffer(); // 도움을 거절하고 직접 조작하는 경우
+    };
+    document.addEventListener('click', onClick, true);
+
+    const onText = (event: Event) => {
+      const text = (event as CustomEvent<string>).detail;
+      if (typeof text !== 'string' || !text.trim()) return;
+      event.preventDefault();
+      void submit(text);
+    };
+    window.addEventListener('onorder:text', onText);
+
+    const tick = setInterval(() => {
+      const s = useKiosk.getState();
+      const mode = ui.get().mode;
+      if (mode === 'off') {
+        const reason = assistance.check(s.screen, Date.now());
+        if (reason) offer(reason);
+      } else if (mode === 'active' && !ui.get().busy && !ui.get().speaking && !ui.get().listening && promptedScreen !== s.screen) {
+        if (assistance.check(s.screen, Date.now()) === 'idle') {
+          promptedScreen = s.screen;
+          assistance.onInput(true, Date.now());
+          hesitationPrompt(s.screen);
+        }
+      }
+    }, 1000);
+
+    return () => {
+      unsubscribe();
+      document.removeEventListener('click', onClick, true);
+      window.removeEventListener('onorder:text', onText);
+      clearInterval(tick);
+      clearTimeout(offerTimer);
+      interruptAll();
+      mic.stop();
+      stopSpeaking(true);
+    };
+  }
+
+  return {
+    start,
+    // Terra(JSON 조종) 경로의 진입 함수. 텍스트 입력과 음성 전사 결과를 모두 이 함수로 전달한다.
+    submitUtterance: submit,
+    // 외부 음성 module(GPT-Live 등)이 tool을 실행할 때 사용한다. interrupt()가 호출되면 진행 중인 호출은 cancelled로 끝난다.
+    runTool: (name: string, args: unknown): Promise<ToolResult> => tools.run(name, args, externalCtl.signal),
+    interrupt: (by = 'external') => {
+      stopSpeaking();
+      const was = interruptAll();
+      if (was) logEvent('ai_interrupted', { by });
+      return was;
+    },
+    snapshot: currentSnapshot,
+    stateDelta: (cause: 'user' | 'ai' | 'system' = 'system') => ctx.delta(currentSnapshot(), cause),
+    stopBrowserMic: () => mic.stop(),
+    context: ctx,
+  };
+}
+
+let instance: ReturnType<typeof createController> | undefined;
+export function getAssistant() {
+  return (instance ??= createController());
+}

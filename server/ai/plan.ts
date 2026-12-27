@@ -41,7 +41,7 @@ export function sanitizePlan(raw: unknown, availableActions: string[]): Omit<Pla
   const allowed = new Set(availableActions);
   const actions = (Array.isArray(plan.actions) ? plan.actions : [])
     .map((a) => (a && typeof a === 'object' ? String((a as { press?: unknown }).press ?? '') : ''))
-    .filter((id) => allowed.has(id) && !id.startsWith('pay-'))
+    .filter((id) => allowed.has(id) && !id.startsWith('pay-') && !id.startsWith('virtual-'))
     .slice(0, 10)
     .map((press) => ({ press }));
   return {

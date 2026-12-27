@@ -61,7 +61,7 @@
 .on-guide__caption[hidden] { display: none; }
 /* Keep short messages inside the unused cell of the recommendation grid. */
 .on-frame:has(.om-catalog[data-compact="true"] [data-guide-home])
-  .on-guide:not([data-menu-target]) .on-guide__caption:not(:has(.on-guide__actions)) {
+  .on-guide[data-targeting="false"] .on-guide__caption:not(:has(.on-guide__actions)) {
   max-width: 30cqw;
   padding: max(7px, 1.4cqw);
   text-align: center;
@@ -71,6 +71,35 @@
 .on-frame:has(.on-guide[data-menu-target]) .om-catalog[data-compact="true"] {
   row-gap: 27cqw;
   grid-auto-rows: max(31cqw, calc((100% - 27cqw) / 2));
+}
+.on-frame:has(.on-guide) :is(.oc-scroll, .on-review-lines, .on-review-methods, .om-catalog[data-compact="false"]),
+.on-frame:has(.on-guide:not([data-menu-target])) .om-catalog[data-compact="true"]:not(:has([data-guide-home])) {
+  margin-bottom: min(22cqh, max(116px, 27cqw));
+}
+.on-frame:has(.on-guide:not([data-menu-target])) .om-catalog:not(:has([data-guide-home])) {
+  grid-auto-rows: calc((100% - var(--om-gap)) / 2);
+  scroll-snap-type: y proximity;
+}
+.on-frame:has(.on-guide) .om-item { scroll-snap-align: start; }
+@container (min-aspect-ratio: 2 / 3) {
+  .on-frame:has(.on-guide:not([data-menu-target])) .om-catalog:not(:has([data-guide-home])) {
+    grid-auto-rows: 100%;
+  }
+}
+.on-frame:has(.on-guide) .on-choices .oc-meals button { min-height: 21cqh; }
+.on-frame:has(.on-guide) .on-choices .oc-meals img { height: min(32cqw, 17cqh); }
+.on-frame:has(.on-guide) .on-choices .oc-heading { margin: 1.75cqh 0; }
+.on-frame:has(.on-choices, .on-review, .on-menu) .on-guide__caption { max-width: 70cqw; }
+.on-guide__caption[data-tail="dock"] .on-guide__tail { display: none; }
+/* Put payment subtitles in the existing instruction area, above the card animation. */
+.on-frame:has(.on-guide[data-terminal]) .on-terminal figcaption {
+  visibility: hidden;
+  min-height: max(80px, 12cqw);
+}
+.on-frame:has(.on-terminal) .on-guide[data-terminal] .on-guide__caption {
+  max-width: 83cqw;
+  padding: 1.4cqw 2.4cqw;
+  text-align: center;
 }
 .on-guide__lines {
   display: flex;

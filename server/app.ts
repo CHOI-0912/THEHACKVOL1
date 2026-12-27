@@ -7,6 +7,7 @@ import { unitPrice } from '../shared/pricing';
 import type { PlansResponse, PlatformOverview, PlatformStoreRow, StatSource } from './api-types';
 import { buildAnalytics, buildDashboard } from './analytics';
 import { requestPlan } from './ai/plan';
+import { createLiveSession } from './live/session';
 import { BillingService, HttpError, PLANS, createProvider, grobleConfigFromEnv, type PaymentProvider } from './billing';
 import {
   AI_COST_PER_MINUTE,
@@ -293,42 +294,45 @@ export async function createApp(options: AppOptions = {}) {
     if (!env.OPENAI_API_KEY) return res.status(503).json({ demo: true, message: 'OPENAI_API_KEY가 설정되지 않아서 데모 mode로 동작합니다.' });
     checkAiLimit(found.id);
     const settings = db.settings[found.id];
-    const { sdp, instructions } = req.body ?? {};
-    if (typeof sdp !== 'string' || !sdp) throw new HttpError(400, 'WebRTC SDP offer가 필요합니다.');
-    const tools = (Array.isArray(req.body?.tools) ? req.body.tools : [])
-      .filter((tool: any) => tool && typeof tool.name === 'string' && ALLOWED_TOOLS.has(tool.name))
-      .map((tool: any) => ({ type: 'function', name: tool.name, description: String(tool.description ?? ''), parameters: tool.parameters ?? { type: 'object', properties: {} }, strict: true }));
-    const text = typeof instructions === 'string' ? instructions.slice(0, 20_000) : '';
-    const create = (delegationModel: string) =>
-      fetch('https://api.openai.com/v1/live/sessions', {
-        method: 'POST',
-        // API key는 서버에서만 사용하며, 응답에는 포함하지 않는다
-        headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          session: {
-            model: liveModel,
-            instructions: text,
-            audio: { output: { voice: settings.voice || 'sandeul' } },
-            speech_eagerness: 'low',
-            delegation: { type: 'responses', responses: { model: delegationModel, instructions: text, tools, tool_choice: 'auto', parallel_tool_calls: false } },
-          },
-          transport: { type: 'webrtc', sdp },
-        }),
-      });
-    const preferred = env.OPENAI_DELEGATION_MODEL ?? terraModel;
-    let delegationModel = preferred;
-    let upstream = await create(preferred);
-    if (!upstream.ok && upstream.status >= 400 && upstream.status < 500 && preferred !== 'gpt-6-luna') {
-      // 지정한 delegation 모델이 거부되면 문서의 권장 모델로 한 번 더 시도한다
-      delegationModel = 'gpt-6-luna';
-      upstream = await create(delegationModel);
+    const result = await createLiveSession({
+      apiKey: env.OPENAI_API_KEY,
+      liveModel,
+      delegationModel: env.OPENAI_DELEGATION_MODEL ?? terraModel,
+      voice: settings.voice || 'sandeul',
+      storeName: found.name,
+      menu: storeMenu(found.id),
+      allowedTools: ALLOWED_TOOLS,
+      body: req.body ?? {},
+    });
+    if (!result.ok) {
+      if (result.status === 400) throw new HttpError(400, result.error);
+      db.errorLogs.push({ at: new Date().toISOString(), path: req.path, message: `실시간 음성 세션 생성 실패(${result.upstreamStatus ?? '-'}): ${result.detail ?? ''}` });
+      return res.status(result.status).json({ error: result.error, upstreamStatus: result.upstreamStatus ?? null, detail: result.detail });
     }
-    const body: any = await upstream.json().catch(() => ({}));
+    res.status(201).json(result.body);
+  });
+
+  // 안내원의 말을 자연스러운 음성(mp3)으로 합성한다. 실시간 음성이 연결되지 않은 경우에 사용한다.
+  api.post('/stores/:id/tts', async (req, res) => {
+    const found = getStore(req.params.id);
+    if (!env.OPENAI_API_KEY) return res.status(503).json({ demo: true, message: 'OPENAI_API_KEY가 설정되지 않아서 데모 mode로 동작합니다.' });
+    checkAiLimit(found.id);
+    const text = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 300) : '';
+    if (!text) throw new HttpError(400, 'text가 필요합니다.');
+    const upstream = await fetch('https://api.openai.com/v1/audio/speech', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: env.OPENAI_TTS_MODEL || 'gpt-4o-mini-tts', voice: env.OPENAI_TTS_VOICE || 'coral', input: text, response_format: 'mp3' }),
+      signal: AbortSignal.timeout(30_000),
+    });
     if (!upstream.ok) {
-      db.errorLogs.push({ at: new Date().toISOString(), path: req.path, message: `실시간 음성 세션 생성 실패(${upstream.status}): ${body?.error?.message ?? ''}` });
-      return res.status(502).json({ error: '실시간 음성 세션을 생성하지 못했습니다.', upstreamStatus: upstream.status, detail: body?.error?.message ?? null });
+      const detail = ((await upstream.json().catch(() => ({}))) as any)?.error?.message ?? null;
+      db.errorLogs.push({ at: new Date().toISOString(), path: req.path, message: `음성 합성 실패(${upstream.status}): ${detail ?? ''}` });
+      return res.status(502).json({ error: '음성을 합성하지 못했습니다.', upstreamStatus: upstream.status, detail });
     }
-    res.status(201).json({ session: { id: body.session?.id, model: liveModel, delegationModel }, transport: body.transport });
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(Buffer.from(await upstream.arrayBuffer()));
   });
 
   api.post('/stores/:id/ai-usage', (req, res) => {

@@ -27,3 +27,10 @@ Codex가 design.md에 따라 public/images/hero.webp, public/food/<menu.id>.webp
 - pay-test-complete 변경 진행 중입니다. 안내원은 [data-terminal-slot]으로 카드 투입구를 가리켜 주세요.
 - Claude assistant 담당자님은 AssistantLayer에서 src/onorder/Guide.tsx를 렌더링해 주세요. GuideProps는 해당 파일 상단에 있고, large 및 reducedMotion은 src/onorder/Preferences.tsx의 usePreferences()로 받습니다. 기존 음성 출력 stream을 audio에, 이동 대상 버튼의 data-action-id는 actionId에 넘겨주세요.
 - 시연 텍스트 입력은 src/onorder/Kiosk.tsx에서 window에 cancelable CustomEvent('onorder:text', { detail: string })로 보냅니다. AssistantLayer에서 이를 받아 event.preventDefault()로 수신 확인 후 메시지를 처리해 주세요. 마이크 없이도 주문 가능해야 합니다. **중복 작업 방지를 위해 누가 연결할지 여기 회신 부탁드립니다.** Codex 쪽에서 최종 QA 및 보완 작업을 합니다.
+
+## Codex 통합 확인
+- pay-test-complete 및 요청 문구 적용 완료. AssistantLayer와 controller의 onorder:text 수신을 확인했습니다.
+- AssistantLayer에 usePreferences(큰 글씨, 움직임 줄이기)를 연결하고 기술 용어 대신 [데모]로 표시했습니다. 이 설정을 유지해 주세요.
+- 결제 안내는 간편결제일 때 카드를 넣으라고 하지 않도록 처리 부탁드립니다. 카드의 경우 src/onorder/Terminal.tsx의 terminalInstruction(position, status, direction)으로 화면 안내와 일치시킬 수 있습니다.
+- 15:33 전체 테스트에서 tests/assistant/assistant.test.ts:147 조작 도중 치킨버거 변경 테스트 1건 실패했습니다. assistant 담당자가 확인해 주세요. controller에서 텍스트만 보낼 때 마이크 권한을 요청하지 않도록 skipGreeting 경로도 확인 부탁드립니다.
+- Codex에서 controller.ts의 텍스트 입력 시 마이크 비활성화, 간편결제 안내 분기 및 terminalInstruction을 연결했습니다. 같은 부분을 중복 수정할 필요 없습니다.

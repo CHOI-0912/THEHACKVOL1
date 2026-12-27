@@ -6,6 +6,7 @@ import type { ToolLogEntry } from './tools';
 import type { CharState } from './types';
 
 export interface AssistantUi {
+  textOnly?: boolean;
   mode: 'off' | 'offer' | 'active';
   engine: 'unknown' | 'ai' | 'demo';
   model: string;

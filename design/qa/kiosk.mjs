@@ -20,17 +20,19 @@ if (!['localhost', '127.0.0.1'].includes(origin.hostname)) throw Error('Use a lo
 const liveDemo = process.argv.includes('--local-demo');
 const preview = process.argv.includes('--preview');
 const guideOnly = process.argv.includes('--guide-only');
+const assistance = process.argv.includes('--assistance');
+if (assistance && (preview || liveDemo || guideOnly)) throw Error('Use --assistance on the demo client with isolated API fixtures');
 if (preview && liveDemo) throw Error('Preview is isolated from local demo backend');
 let vite;
 if (preview || process.argv.includes('--serve')) {
   const {createServer} = await import('vite');
-  vite = await createServer({server:{host:'127.0.0.1',port:5484,open:false,hmr:false},logLevel:'error'});
+  vite = await createServer({server:{host:'127.0.0.1',port:5484,open:false,hmr:false,watch:null},logLevel:'error'});
   await vite.listen();
   origin.href = vite.resolvedUrls.local[0];
 }
 const sizes = ['1080x1920','720x1280','768x1024','1920x1080','390x844'];
 const views = process.argv.slice(2).filter(arg => sizes.includes(arg));
-const out = fileURLToPath(new URL(guideOnly ? './results/guide/' : './results/', import.meta.url));
+const out = fileURLToPath(new URL(guideOnly ? './results/guide/' : assistance ? './results/assistance/' : './results/', import.meta.url));
 await mkdir(out, { recursive:true });
 const browser = await chromium.launch({channel:process.env.QA_BROWSER || 'chrome', headless:true});
 const summary = [];
@@ -55,6 +57,7 @@ async function check(size) {
   });
   let order;
   let config = {menu:SEED_MENU,categories:SEED_CATEGORIES,settings:DEFAULT_SETTINGS};
+  if (assistance) config.settings = {...DEFAULT_SETTINGS, idleHelpSeconds:2};
   await page.route('**/api/**', async route => {
     const req = route.request();
     const path = new URL(req.url()).pathname;
@@ -110,7 +113,7 @@ async function check(size) {
     await page.goto(origin.origin+(preview?'/design/qa/preview.html':'/demo'),{waitUntil:'domcontentloaded'});
     await page.locator(action('mode-eatIn')).first().waitFor({timeout:20000});
     await snap('01-start');
-    if (summary.length === 1 && !guideOnly) {
+    if (summary.length === 1 && !guideOnly && !assistance) {
       const assets = config.menu.flatMap(item=>[
         '/food/'+item.id+'.webp', ...(item.setAvailable?['/food/'+item.id+'-set.webp']:[])
       ]);
@@ -138,6 +141,40 @@ async function check(size) {
     await tap('mode-eatIn');
     await page.locator(prefix('item-')).first().waitFor();
     await snap('02-menu');
+    if (assistance) {
+      await page.locator('.on-guide__actor img').first().waitFor({timeout:10000});
+      await snap('03-offer',800);
+      const accept = page.getByRole('button',{name:/예,|네,|네$|도움 받기|안내 받기|도와주세요/}).first();
+      if (await accept.isVisible()) await accept.click();
+      else await tap('help-button');
+      await snap('04-active',1100);
+      const input = page.locator('#demo-utterance');
+      const collapsed = !await input.isVisible();
+      if (collapsed) await page.locator('.on-stage-toggle').click();
+      await input.fill('불고기버거 단품 하나 주세요');
+      await input.press('Enter');
+      if (collapsed) await page.locator('[aria-label="시연 도구 닫기"]').click();
+      await snap('05-request',520);
+      await page.locator('.om-basket').getByText(/불고기버거/).first().waitFor({timeout:23000});
+      await snap('06-basket',700);
+      await tap('item-bulgogi-burger');
+      await snap('06a-set',650);
+      await tap('choice-set');
+      await snap('06b-side',650);
+      await click(prefix('side-'));
+      await snap('06c-drink',650);
+      await click(prefix('drink-'));
+      await snap('06d-options',650);
+      await tap('options-done');
+      await tap('order-button');
+      await snap('07-confirm',650);
+      await tap('confirm-yes');
+      await snap('08-method',650);
+      await tap('pay-card');
+      atlas = await page.evaluate(()=>fetch('/character/metadata.json').then(r=>r.json()));
+      await snap('09-card',900);
+      return;
+    }
     const columns = () => page.locator('.om-catalog').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
     if (await columns()!==3) issues.push('normal grid is not 3 columns');
     if (await exists(action('toggle-large'))) {

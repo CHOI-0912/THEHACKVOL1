@@ -1,4 +1,4 @@
-// 말풍선과 음성 출력을 동기화한다. 여기에서 사용하는 음성은 브라우저의 speechSynthesis이며, GPT-Live의 실시간 음성이 아니다.
+// 말풍선과 음성 출력을 동기화한다.
 import { ui } from './state';
 import type { Speaker } from './types';
 
@@ -17,24 +17,55 @@ function endSpeaking(my: number, keepMs = 3500) {
   }, keepMs);
 }
 
+// 음성 출력의 우선순위: GPT-Live 실시간 음성(연결되어 있을 때) > OpenAI 음성 합성(/tts) > 브라우저 speechSynthesis
+let voiceMethod = '아직 재생한 음성 없음';
+export const currentVoiceMethod = () => voiceMethod;
+
+let audio: HTMLAudioElement | null = null;
+let audioUrl: string | null = null;
+let ttsCtl: AbortController | null = null;
+let ttsDisabledUntil = 0;
+
+function stopAudio() {
+  ttsCtl?.abort();
+  ttsCtl = null;
+  if (audio) {
+    audio.onended = audio.onerror = null;
+    audio.pause();
+    audio = null;
+  }
+  if (audioUrl) URL.revokeObjectURL(audioUrl);
+  audioUrl = null;
+}
+
 export function stopSpeaking(clearBubble = false) {
   token++;
   clearInterval(mouthTimer);
   clearTimeout(clearTimer);
+  stopAudio();
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
   ui.set({ speaking: false, mouthLevel: 0, ...(clearBubble ? { bubble: '' } : {}) });
 }
 
-export function speak(text: string, opts: { rate?: number; log?: boolean } = {}) {
-  stopSpeaking();
-  const my = ++token;
-  if (opts.log !== false) ui.push('aiLog', text);
-  const idle = ['IDLE', 'LISTENING', 'THINKING', 'GREETING'].includes(ui.get().charState);
-  ui.set({ bubble: text, speaking: true, ...(idle && ui.get().charState !== 'GREETING' ? { charState: 'SPEAKING' } : {}) });
-  // 입 모양 교체 (speechSynthesis는 음량을 제공하지 않으므로 일정한 간격으로 교체한다)
+// 실시간 음성(GPT-Live)이 연결되어 있는 동안에는 speechSynthesis 대신 그 음성으로 말하게 한다. (src/assistant/live/attach.ts에서 설정)
+let speechOverride: ((text: string) => void) | null = null;
+export function setSpeechOverride(fn: ((text: string) => void) | null) {
+  speechOverride = fn;
+}
+
+function startMouth() {
+  // 입 모양 교체 (재생 음량을 측정하지 않으므로 일정한 간격으로 교체한다)
   const levels = [0.1, 0.6, 0.3, 0.7, 0.15, 0.4];
   let i = 0;
+  clearInterval(mouthTimer);
   mouthTimer = setInterval(() => ui.set({ mouthLevel: levels[i++ % levels.length] }), 110);
+  const idle = ['IDLE', 'LISTENING', 'THINKING'].includes(ui.get().charState);
+  ui.set({ speaking: true, ...(idle ? { charState: 'SPEAKING' } : {}) });
+}
+
+function speakWithBrowser(text: string, my: number, rate: number) {
+  voiceMethod = '브라우저 speechSynthesis (OpenAI 음성 합성을 사용할 수 없을 때의 대체 수단)';
+  startMouth();
   const fallback = Math.min(9000, 900 + text.length * 170);
   if (typeof speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined') {
     setTimeout(() => endSpeaking(my), fallback);
@@ -42,13 +73,75 @@ export function speak(text: string, opts: { rate?: number; log?: boolean } = {})
   }
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'ko-KR';
-  u.rate = opts.rate ?? 1;
+  u.rate = rate;
   const voice = speechSynthesis.getVoices().find((v) => v.lang.startsWith('ko'));
   if (voice) u.voice = voice;
   u.onend = () => endSpeaking(my);
   u.onerror = () => setTimeout(() => endSpeaking(my), fallback); // 자동 재생이 차단되어도 말풍선은 유지한다.
   speechSynthesis.speak(u);
   setTimeout(() => endSpeaking(my), fallback + 6000);
+}
+
+// 서버의 OpenAI 음성 합성으로 재생한다. 재생을 시작하지 못하면 false를 반환한다.
+async function speakWithTts(text: string, my: number, rate: number): Promise<boolean> {
+  if (Date.now() < ttsDisabledUntil || typeof Audio === 'undefined') return false;
+  let storeId = '';
+  try {
+    storeId = (await import('@/kiosk/store')).useKiosk.getState().storeId;
+  } catch {
+    return false;
+  }
+  const ctl = new AbortController();
+  ttsCtl = ctl;
+  const timeout = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const res = await fetch(`/api/stores/${storeId}/tts`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: ctl.signal });
+    if (!res.ok || !(res.headers.get('content-type') ?? '').startsWith('audio/')) {
+      // key가 없으면(503) 이 세션에서는 다시 시도하지 않고, 그 밖의 실패는 잠시 뒤에 다시 시도한다.
+      ttsDisabledUntil = Date.now() + (res.status === 503 ? 3_600_000 : 30_000);
+      return false;
+    }
+    const blob = await res.blob();
+    if (my !== token) return true; // 그 사이에 중단되었거나 새 발화가 시작됨
+    audioUrl = URL.createObjectURL(blob);
+    const el = new Audio(audioUrl);
+    el.playbackRate = rate;
+    audio = el;
+    el.onended = () => endSpeaking(my);
+    el.onerror = () => endSpeaking(my);
+    await el.play();
+    if (my !== token) {
+      el.pause();
+      return true;
+    }
+    voiceMethod = 'OpenAI 음성 합성 (서버 /tts)';
+    startMouth();
+    return true;
+  } catch {
+    if (my !== token) return true;
+    if (audio) stopAudio(); // 자동 재생이 차단된 경우 등
+    else ttsDisabledUntil = Date.now() + 30_000;
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export function speak(text: string, opts: { rate?: number; log?: boolean } = {}) {
+  if (speechOverride) {
+    voiceMethod = 'GPT-Live 실시간 음성';
+    ui.set({ bubble: text });
+    speechOverride(text);
+    return;
+  }
+  stopSpeaking();
+  const my = ++token;
+  if (opts.log !== false) ui.push('aiLog', text);
+  ui.set({ bubble: text }); // 말풍선은 즉시 표시하고, 입 모양은 음성 재생이 시작될 때 움직인다.
+  const rate = opts.rate ?? 1;
+  void speakWithTts(text, my, rate).then((played) => {
+    if (!played && my === token) speakWithBrowser(text, my, rate);
+  });
 }
 
 export const browserSpeaker = (rate: () => number): Speaker => ({ say: (text) => speak(text, { rate: rate() }) });

@@ -11,6 +11,7 @@ let seq = 0;
 
 export class DemoAgent {
   private ctl?: AbortController;
+  private inflight?: LineTarget; // 방금 중단된 조작의 목표. 정정 요청이 구성(세트, 음료, 수량)을 이어받는 데 사용한다.
   onBusy?: (busy: boolean) => void;
 
   constructor(private port: KioskPort, private tools: ToolRuntime, private ctx: ContextManager, private speaker: Speaker) {}
@@ -34,6 +35,7 @@ export class DemoAgent {
   }
 
   async handle(text: string): Promise<void> {
+    if (!this.busy) this.inflight = undefined;
     this.interrupt();
     const ctl = new AbortController();
     this.ctl = ctl;
@@ -65,7 +67,11 @@ export class DemoAgent {
   }
 
   private say(text: string) {
-    this.speaker.say(text);
+    // 메뉴 이름 뒤 조사를 음성으로 읽을 때도 자연스럽게 이어 준다.
+    this.speaker.say(text.replace(/([가-힣])\(으\)로/g, (_, last: string) => {
+      const final = (last.charCodeAt(0) - 0xac00) % 28;
+      return last + (final === 0 || final === 8 ? '로' : '으로');
+    }).replaceAll('(으)로', '로'));
   }
 
   private ask(need: NeedInfo, target: LineTarget) {
@@ -93,8 +99,10 @@ export class DemoAgent {
     const done: string[] = [];
     for (let i = 0; i < lines.length; i++) {
       const t = this.mergeDraft(lines[i]);
+      this.inflight = t;
       const r = await this.tools.run('add_to_cart', { ...t, requestId: `demo-${++seq}` }, signal);
       if (r.cancelled) return false;
+      this.inflight = undefined;
       if (r.needInfo) {
         this.ctx.pending = { target: t, need: r.needInfo as NeedInfo, rest: lines.slice(i + 1) };
         this.ask(r.needInfo as NeedInfo, t);
@@ -150,7 +158,7 @@ export class DemoAgent {
         if (!(await this.resume(intent.kind === 'drink' ? { drinkId: intent.id } : { sideId: intent.id }, signal))) this.say('먼저 메뉴를 말씀해 주시겠어요?');
         return;
       case 'replace_item': {
-        const prev = this.ctx.pending?.target ?? (v.draft ? { itemId: v.draft.itemId, isSet: v.draft.isSet ?? undefined, quantity: v.draft.quantity } : undefined);
+        const prev = this.ctx.pending?.target ?? this.inflight ?? (v.draft ? { itemId: v.draft.itemId, isSet: v.draft.isSet ?? undefined, quantity: v.draft.quantity } : undefined);
         const item = findItem(v.menu, intent.itemId);
         const carry = (p?: LineTarget): LineTarget => ({
           itemId: intent.itemId,
