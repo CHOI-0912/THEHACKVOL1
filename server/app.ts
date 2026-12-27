@@ -68,7 +68,9 @@ export async function createApp(options: AppOptions = {}) {
   // ---------- 공통 helper ----------
   const getUser = (req: Request): UserRow => {
     const token = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
-    const user = token ? db.users.find((u) => u.id === db.tokens[token]) : undefined;
+    // 데모 계정의 token은 고정값이다. serverless 환경에서는 요청마다 서버 instance가 달라서 memory에 저장한 token을 찾지 못하기 때문이다.
+    const demoEmail = token === 'demo:owner' ? DEMO_OWNER_EMAIL : token === 'demo:platform' ? DEMO_PLATFORM_EMAIL : null;
+    const user = demoEmail ? db.users.find((u) => u.email === demoEmail) : token ? db.users.find((u) => u.id === db.tokens[token]) : undefined;
     if (!user) throw new HttpError(401, '로그인이 필요합니다.');
     return user;
   };
@@ -149,7 +151,7 @@ export async function createApp(options: AppOptions = {}) {
   // 데모 체험용 진입. 예시 매장의 관리자 또는 서비스 운영자 계정으로 로그인한다.
   api.post('/auth/demo-login', (req, res) => {
     const email = req.body?.role === 'platform' ? DEMO_PLATFORM_EMAIL : DEMO_OWNER_EMAIL;
-    res.json({ ...issueToken(db.users.find((u) => u.email === email)!), demo: true });
+    res.json({ ...issueToken(db.users.find((u) => u.email === email)!), token: req.body?.role === 'platform' ? 'demo:platform' : 'demo:owner', demo: true });
   });
 
   api.get('/auth/me', (req, res) => {
@@ -281,6 +283,23 @@ export async function createApp(options: AppOptions = {}) {
 
   // ---------- AI 안내원 ----------
   // 모델이 누를 버튼(data-action-id)을 JSON으로 출력한다. 서버가 검증한 뒤에 키오스크에 전달한다.
+  // 시연용 예시 주문(녹음된 발화)을 저장한다. 로컬 개발 서버에서만 동작하며, public/example/example.json에 기록해서 함께 배포할 수 있게 한다.
+  api.post('/dev/example', async (req, res) => {
+    if (process.env.VERCEL || process.env.NODE_ENV === 'production') throw new HttpError(404, '개발 서버에서만 사용할 수 있습니다.');
+    const steps = Array.isArray(req.body?.steps) ? req.body.steps : [];
+    const clean = steps
+      .filter((s: any) => typeof s?.text === 'string' && typeof s?.audio === 'string' && s.audio.startsWith('data:audio/wav;base64,'))
+      .slice(0, 30)
+      .map((s: any) => ({ text: s.text.slice(0, 500), audio: s.audio }));
+    if (!clean.length) throw new HttpError(400, 'steps가 필요합니다.');
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const dir = path.resolve(process.cwd(), 'public/example');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'example.json'), JSON.stringify({ steps: clean }));
+    res.json({ ok: true, steps: clean.length });
+  });
+
   api.post('/stores/:id/assistant/plan', async (req, res) => {
     const found = getStore(req.params.id);
     if (!env.OPENAI_API_KEY) return res.status(503).json({ demo: true, message: 'OPENAI_API_KEY가 설정되지 않아서 데모 mode로 동작합니다.' });

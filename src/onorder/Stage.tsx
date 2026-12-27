@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BarChart3, Check, Expand, Minimize, RotateCcw, SlidersHorizontal, X, ZoomIn } from 'lucide-react';
+import { BarChart3, Check, Expand, Info, Minimize, RotateCcw, SlidersHorizontal, X, ZoomIn } from 'lucide-react';
 import './Stage.css';
 
 type StageProps = {
@@ -67,7 +67,8 @@ export default function Stage({ children, demo, large, onLarge, onReset, control
               {large ? <Check /> : <ZoomIn />}큰 글씨
             </button>
             <button type="button" onClick={onReset}><RotateCcw />시연 초기화</button>
-            <a href="/admin/analytics" target="_blank" rel="noopener noreferrer"><BarChart3 />관리자 통계</a>
+            <a href="/" target="_blank" rel="noopener noreferrer"><Info />서비스 소개</a>
+            <a href="/admin" target="_blank" rel="noopener noreferrer"><BarChart3 />관리자 페이지</a>
           </div>
           {failed && <p role="alert">이 브라우저에서는 전체 화면으로 전환할 수 없어요.</p>}
           {controls && <div className="on-stage-extra">{controls}</div>}

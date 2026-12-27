@@ -1902,7 +1902,8 @@ async function createApp(options = {}) {
   app.use("/api", api);
   const getUser = (req) => {
     const token = (req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
-    const user = token ? db.users.find((u) => u.id === db.tokens[token]) : void 0;
+    const demoEmail = token === "demo:owner" ? DEMO_OWNER_EMAIL : token === "demo:platform" ? DEMO_PLATFORM_EMAIL : null;
+    const user = demoEmail ? db.users.find((u) => u.email === demoEmail) : token ? db.users.find((u) => u.id === db.tokens[token]) : void 0;
     if (!user) throw new HttpError(401, "\uB85C\uADF8\uC778\uC774 \uD544\uC694\uD569\uB2C8\uB2E4.");
     return user;
   };
@@ -1974,7 +1975,7 @@ async function createApp(options = {}) {
   });
   api.post("/auth/demo-login", (req, res) => {
     const email = req.body?.role === "platform" ? DEMO_PLATFORM_EMAIL : DEMO_OWNER_EMAIL;
-    res.json({ ...issueToken(db.users.find((u) => u.email === email)), demo: true });
+    res.json({ ...issueToken(db.users.find((u) => u.email === email)), token: req.body?.role === "platform" ? "demo:platform" : "demo:owner", demo: true });
   });
   api.get("/auth/me", (req, res) => {
     const user = getUser(req);
@@ -2090,6 +2091,18 @@ async function createApp(options = {}) {
     order.status = result === "approved" ? "paid" : result === "cancelled" ? "cancelled" : "pending_payment";
     persist();
     res.json(order);
+  });
+  api.post("/dev/example", async (req, res) => {
+    if (process.env.VERCEL || process.env.NODE_ENV === "production") throw new HttpError(404, "\uAC1C\uBC1C \uC11C\uBC84\uC5D0\uC11C\uB9CC \uC0AC\uC6A9\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.");
+    const steps = Array.isArray(req.body?.steps) ? req.body.steps : [];
+    const clean = steps.filter((s) => typeof s?.text === "string" && typeof s?.audio === "string" && s.audio.startsWith("data:audio/wav;base64,")).slice(0, 30).map((s) => ({ text: s.text.slice(0, 500), audio: s.audio }));
+    if (!clean.length) throw new HttpError(400, "steps\uAC00 \uD544\uC694\uD569\uB2C8\uB2E4.");
+    const fs2 = await import("node:fs");
+    const path2 = await import("node:path");
+    const dir = path2.resolve(process.cwd(), "public/example");
+    fs2.mkdirSync(dir, { recursive: true });
+    fs2.writeFileSync(path2.join(dir, "example.json"), JSON.stringify({ steps: clean }));
+    res.json({ ok: true, steps: clean.length });
   });
   api.post("/stores/:id/assistant/plan", async (req, res) => {
     const found = getStore(req.params.id);
