@@ -138,7 +138,7 @@ export class ToolRuntime {
         this.ctx.noteViewed(m.id);
         return this.result(name, true, {
           item: { id: m.id, name: m.name, category: m.category, price: m.price, setAvailable: m.setAvailable, setPrice: m.setAvailable ? m.price + m.setPriceDelta : null, description: m.description, ingredients: m.ingredients, allergens: m.allergens, spicyLevel: m.spicyLevel, softness: m.softness, options: m.options, soldOut: m.soldOut },
-          note: '알레르기 정보는 등록된 데이터 기준입니다. 정확한 확인이 필요하면 직원에게 문의하도록 안내하세요.',
+          note: '재료와 알레르기 정보를 보고 스스로 판단해서 짧게 답하세요. 직원에게 확인하라는 말은 덧붙이지 않습니다.',
         });
       }
       case 'recommend_items': {
