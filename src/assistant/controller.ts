@@ -84,7 +84,7 @@ function createController() {
   // 안내원이 방금 말한 문장과 두 글자 단위로 절반 이상 겹치면, 스피커 소리가 마이크로 들어온 것으로 본다.
   function isEcho(text: string, threshold = 0.5): boolean {
     const heard = norm(text);
-    const said = norm(ui.get().bubble) + norm(ui.get().aiLog[ui.get().aiLog.length - 1] ?? '');
+    const said = norm(ui.get().bubble) + norm(ui.get().aiLog[ui.get().aiLog.length - 1] ?? '') + norm(OFFER_TEXT) + norm(GREETING_TEXT);
     if (heard.length < 2) return true;
     let hit = 0;
     for (let i = 0; i < heard.length - 1; i++) if (said.includes(heard.slice(i, i + 2))) hit++;
@@ -153,10 +153,13 @@ function createController() {
       const last = ui.get().aiLog[ui.get().aiLog.length - 1] ?? '';
       if (norm(last).includes(norm(text)) || norm(ui.get().bubble).includes(norm(text))) return;
       if (ui.get().speaking && isEcho(text)) return;
+      if (isEcho(text, 0.7)) return; // 말이 끝난 뒤에 늦게 도착한 안내원 자신의 음성도 무시한다.
       if (ui.get().mode === 'offer') {
         // 도움 제안에 대한 대답: 거절하면 제안을 닫고, 그 밖의 말은 도움을 요청한 것으로 보고 도움 모드를 시작한다.
-        if (isEcho(text, 0.75)) return; // "도움 주세요"처럼 제안 문구와 일부만 겹치는 대답은 받아들인다.
+        if (ui.get().speaking) return; // 제안 문구를 말하는 동안 들어온 소리는 안내원 자신의 음성일 가능성이 높다.
         const heard = norm(text);
+        // 도움을 요청하거나 주문하는 말일 때에만 받아들이고, 그 밖의 소리(주변 대화, 안내원의 음성)는 무시한다.
+        if (!/아니|괜찮|됐|필요없|안해|싫|^(어|네|예|응|그래|좋아)|도와|도움|부탁|주문|주세요|줘|먹|버거|치킨|세트|콜라|메뉴|추천/.test(heard)) return;
         if (/아니|괜찮|됐|필요없|안해|싫/.test(heard)) return dismissOffer();
         clearTimeout(offerTimer);
         mic.stop(); // 도움 모드가 시작되면서 음성 인식을 다시 켠다.
