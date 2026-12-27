@@ -21,6 +21,7 @@ export default function IdleMeter() {
   return (
     <p style={{ margin: '12px 0 0', font: '600 15px/1.4 ui-monospace, Consolas, monospace' }}>
       무입력 {(m.idleMs(now) / 1000).toFixed(2)}/{m.thresholdSeconds(screen)}
+      <span style={{ display: 'block', fontWeight: 400, fontSize: 12 }}>{m.thresholdSeconds(screen)}초가 지나면 음성 안내모드 안내가 나옵니다</span>
       {note && <span style={{ display: 'block', fontWeight: 400, fontSize: 12 }}>{note}</span>}
     </p>
   );
