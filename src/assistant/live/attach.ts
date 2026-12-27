@@ -5,7 +5,7 @@ import { useKiosk } from '@/kiosk/store';
 import { logEvent } from '@/kiosk/events';
 import { currentSource } from '@/kiosk/inputSource';
 import { getAssistant } from '../controller';
-import { setSpeechOverride, stopSpeaking } from '../speech';
+import { setSpeechOverride } from '../speech';
 import { ui, useAssistant } from '../state';
 import { TOOL_DEFINITIONS } from '../tools';
 import { createLiveVoice, type LiveFailure, type LiveUsage, type LiveVoice } from './liveVoice';
@@ -184,7 +184,7 @@ export function attachLiveVoice(): () => void {
         else if (state === 'connected') {
           // 실시간 음성이 연결되었으므로 브라우저 음성 인식과 speechSynthesis를 대신한다
           assistant.stopBrowserMic();
-          stopSpeaking();
+          // 연결되는 순간에 재생 중이던 인사말은 끊지 않고 끝까지 말하게 둔다. 이후의 대사부터 실시간 음성을 사용한다.
           setSpeechOverride((text) => {
             // 지시를 전달하면 진행 중인 발화가 끊길 수 있으므로, 안내원이 말하는 동안에는 끝날 때까지 기다린다. (최대 8초)
             const started = Date.now();
